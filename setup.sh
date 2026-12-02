@@ -83,8 +83,8 @@ fi
 # Screen Sharing over Tailscale, since the firewall blocks it (NOTES.md)
 sudo tailscale serve --bg --tcp 5900 tcp://localhost:5900 >/dev/null
 # T3 Code over Tailscale HTTPS, on port 443. T3 listens on loopback only (step 6), and admin owns the route, not dev
-# (NOTES.md). If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit 0
-# without the route.
+# (NOTES.md). If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit
+# 0 without the route.
 sudo tailscale serve --bg "$t3_port"
 tailscale serve status --json | jq -e '.TCP["443"].HTTPS' >/dev/null ||
   { echo "Turn on HTTPS in Tailscale (README.md, step 1), then run setup.sh again."; exit 1; }
@@ -150,11 +150,14 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
-    "providerInstances": {"locked": true, "value": {
-      "claudeAgent": {"driver": "claudeAgent", "enabled": false},
-      "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
-      "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
-    }}
+    "providerInstances": {
+      "locked": true,
+      "value": {
+        "claudeAgent": {"driver": "claudeAgent", "enabled": false},
+        "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
+        "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
+      }
+    }
   }
 }
 EOF
@@ -221,7 +224,7 @@ EOF
 
 # T3 Code, as dev, from boot, with nobody logged in: t3 service install writes a LaunchAgent, which needs a login.
 # Without --host it would listen on every interface, and without --port take the next free one, away from the
-# Tailscale route. Interactive keeps launchd from throttling the agents' builds; T3's own LaunchAgent sets it too.
+# Tailscale route. Interactive keeps launchd from throttling the agents' builds.
 daemon com.candix.t3 <<EOF
 "KeepAlive": true, "ProcessType": "Interactive",
 "ProgramArguments": ["/Users/dev/.local/bin/t3", "serve", "--host", "127.0.0.1", "--port", "$t3_port"]
