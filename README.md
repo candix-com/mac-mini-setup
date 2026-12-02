@@ -10,7 +10,7 @@ On your laptop:
 2. If you never changed your policy, replace all of it with [policy.json](policy.json). Otherwise, ask Claude to add the `groups`, `tagOwners`, `postures`, `grants` and `ssh` entries of policy.json to your policy without removing any of yours, and paste the result.
 3. In `group:owner`, replace `you@candix.com` with the email you log in to Tailscale with.
 4. Click **Save**.
-5. Open https://login.tailscale.com/admin/dns. Under **HTTPS Certificates**, click **Enable HTTPS**. It publishes the Mac minis' names, such as `mini-1.tail1234.ts.net`, in public certificate logs.
+5. Open https://login.tailscale.com/admin/dns. Under **HTTPS Certificates**, click **Enable HTTPS**.
 
 ## 2. macOS
 
@@ -56,16 +56,14 @@ Next Mac mini: step 2.
 
 ## Daily use
 
-| Do this                                                     | How                                                                                                                                                                         |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drive the agents, Work or Personal                          | https://app.t3.codes, which shows every Mac mini. Pick Work or Personal when you start a thread.                                                                            |
-| See Claude's usage limits                                   | In T3 Code: **Usage** → **Limits**                                                                                                                                          |
-| Update the tools, monthly, on each Mac mini                 | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update'`                                                |
-| Update T3 Code, when app.t3.codes says a Mac mini is behind | `ssh -a dev@mini-<n> .local/bin/t3 update`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3`                                                   |
-| Update macOS on a Mac mini                                  | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                   |
-| Restart a Mac mini                                          | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                      |
-| See a Mac mini's screen                                     | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                               |
-| After a power cut                                           | Each Mac mini waits for a FileVault password. mini-1: log in as `stats`. The others: plug in a screen and keyboard, log in as `admin`, then Apple menu → **Log Out admin**. |
-| Update Tailscale, after a Tailscale security bulletin       | At the Mac mini, logged in as `admin`, in Terminal: `brew unpin tailscale && brew upgrade tailscale && sudo brew services restart tailscale && brew pin tailscale`          |
+| Do this                                               | How                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drive the agents, Work or Personal                    | https://app.t3.codes, which shows every Mac mini. Pick Work or Personal when you start a thread.                                                                                                                                  |
+| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
+| Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                         |
+| Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                            |
+| See a Mac mini's screen                               | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                                                                                     |
+| After a power cut                                     | Each Mac mini waits for a FileVault password. mini-1: log in as `stats`. The others: plug in a screen and keyboard, log in as `admin`, then Apple menu → **Log Out admin**.                                                       |
+| Update Tailscale, after a Tailscale security bulletin | At the Mac mini, logged in as `admin`, in Terminal: `brew unpin tailscale && brew upgrade tailscale && sudo brew services restart tailscale && brew pin tailscale`                                                                |
 
 If `ssh admin@…` shows a Tailscale link, open it and log in.
