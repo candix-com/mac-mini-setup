@@ -70,13 +70,11 @@ main.compact{grid-template-rows:1fr 1fr}
 /* -------------------------------------------------------------------------- */
 
 const build = (names) => {
-  const compact = names.length > 3;
-
   grid.innerHTML = '';
 
   cards = new Map();
 
-  grid.classList.toggle('compact', compact);
+  grid.classList.toggle('compact', names.length > 3);
 
   for (const name of names) {
     const card = document.createElement('section');

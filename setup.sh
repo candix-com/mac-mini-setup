@@ -7,10 +7,10 @@ fetch() { curl -fsSL "https://raw.githubusercontent.com/candix-com/mac-mini-setu
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 # Writes the LaunchDaemon $1, which runs as dev, from the plist keys on stdin as JSON members. It loads the job when
 # its plist changed or launchd hasn't loaded it. It logs outside dev's home, where dev can't plant a symlink for
-# launchd to follow. launchd starts jobs with umask 022, so Umask 63 (077) keeps what they create readable only by dev.
+# launchd to follow. launchd starts jobs with umask 022, so Umask 077 keeps what they create readable only by dev.
 daemon() {
   plutil -convert xml1 -o "$temporary/$1.plist" - <<EOF
-{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": 63, "UserName": "dev", $(cat)}
+{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": "077", "UserName": "dev", $(cat)}
 EOF
   # launchd opens the log as dev, who can't create files in /Library/Logs. Without the file the job exits with 78.
   # Only dev and the admins read it: T3 Code logs a pairing token at each start.
@@ -34,12 +34,13 @@ step "Setting up $name. Type admin's password:"
 sudo -v
 while true; do sudo -n true; sleep 50; kill -0 "$$" || exit; done 2>/dev/null &
 temporary=$(mktemp -d)
+t3_port=3773
 
 step "1/7 Name"
 for key in ComputerName HostName LocalHostName; do sudo scutil --set "$key" "$name"; done
 
 step "2/7 Users"
-# dev runs the agents, from launchd jobs, and nobody logs in as dev. Its password is random and never shown,
+# dev runs the agents, from launchd jobs, and only logs in over Tailscale SSH. Its password is random and never shown,
 # and it gets no secure token, so it can neither log in at the screen nor unlock FileVault.
 id dev >/dev/null 2>&1 || sudo sysadminctl -addUser dev -fullName Dev -password "$(openssl rand -base64 30)"
 if [[ $number == 1 ]]; then
@@ -81,9 +82,12 @@ if ! tailscale status >/dev/null 2>&1; then
 fi
 # Screen Sharing over Tailscale, since the firewall blocks it (NOTES.md)
 sudo tailscale serve --bg --tcp 5900 tcp://localhost:5900 >/dev/null
-# T3 Code over Tailscale HTTPS. T3 listens on loopback only (step 6), and admin owns the route, not dev (NOTES.md).
-# Its output stays visible: if HTTPS is off on the tailnet (README.md, step 1), it prints a link to turn it on and waits.
-sudo tailscale serve --bg --https 443 http://127.0.0.1:3773
+# T3 Code over Tailscale HTTPS, on port 443. T3 listens on loopback only (step 6), and admin owns the route, not dev
+# (NOTES.md). If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit 0
+# without the route.
+sudo tailscale serve --bg "$t3_port"
+tailscale serve status --json | jq -e '.TCP["443"].HTTPS' >/dev/null ||
+  { echo "Turn on HTTPS in Tailscale (README.md, step 1), then run setup.sh again."; exit 1; }
 
 step "4/7 Docker"
 # Colima runs Docker in a Linux VM, as dev, from boot, with nobody logged in (NOTES.md)
@@ -183,7 +187,7 @@ EOF
 
 if ! sudo -u dev -H /opt/homebrew/bin/gh auth status >/dev/null 2>&1; then
   echo "GitHub login, with Owen's account (owreed)."
-  # The token goes in a file: nobody logs in as dev, so its Keychain stays locked
+  # The token goes in a file: dev's Keychain is locked over SSH
   sudo -u dev -H /opt/homebrew/bin/gh auth login -h github.com -p https -w -s admin:ssh_signing_key,user:email,workflow --insecure-storage </dev/tty
   sudo -u dev -H /opt/homebrew/bin/gh auth setup-git
 fi
@@ -217,10 +221,10 @@ EOF
 
 # T3 Code, as dev, from boot, with nobody logged in: t3 service install writes a LaunchAgent, which needs a login.
 # Without --host it would listen on every interface, and without --port take the next free one, away from the
-# Tailscale route. Interactive keeps launchd from throttling the agents' builds, as T3's own service does.
-daemon com.candix.t3 <<'EOF'
+# Tailscale route. Interactive keeps launchd from throttling the agents' builds; T3's own LaunchAgent sets it too.
+daemon com.candix.t3 <<EOF
 "KeepAlive": true, "ProcessType": "Interactive",
-"ProgramArguments": ["/Users/dev/.local/bin/t3", "serve", "--host", "127.0.0.1", "--port", "3773"]
+"ProgramArguments": ["/Users/dev/.local/bin/t3", "serve", "--host", "127.0.0.1", "--port", "$t3_port"]
 EOF
 # T3 reads its policy only when it starts. It resumes the threads that were running.
 sudo launchctl kickstart -k system/com.candix.t3
