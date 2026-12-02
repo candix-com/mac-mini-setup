@@ -46,7 +46,7 @@ others='{"cpu":1,"memory":2,"name":"mini-2","up":true},{"name":"mini-3","up":fal
 diff <(collect) - <<EOF
 window.FLEET = {"machines":[{"cpu":10,"memory":60,"name":"mini-1","up":true},$others],"timeSeconds":0};
 EOF
-printf '#!/bin/bash\nsleep 10\n' >"$temporary/bin/memory_pressure"   # this Mac's mini-stats never answers
+printf '#!/bin/bash\ncat %q\n' "$temporary/peer/mini-4" >"$temporary/bin/memory_pressure"   # this Mac's mini-stats never answers
 diff <(collect) - <<EOF
 window.FLEET = {"machines":[{"name":"mini-1","up":false},$others],"timeSeconds":0};
 EOF

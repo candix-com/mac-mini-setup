@@ -39,7 +39,7 @@ step "1/7 Name"
 for key in ComputerName HostName LocalHostName; do sudo scutil --set "$key" "$name"; done
 
 step "2/7 Users"
-# dev runs the agents and only logs in over Tailscale SSH. Its password is random and never shown,
+# dev runs the agents, from launchd jobs, and nobody logs in as dev. Its password is random and never shown,
 # and it gets no secure token, so it can neither log in at the screen nor unlock FileVault.
 id dev >/dev/null 2>&1 || sudo sysadminctl -addUser dev -fullName Dev -password "$(openssl rand -base64 30)"
 if [[ $number == 1 ]]; then
@@ -82,8 +82,8 @@ fi
 # Screen Sharing over Tailscale, since the firewall blocks it (NOTES.md)
 sudo tailscale serve --bg --tcp 5900 tcp://localhost:5900 >/dev/null
 # T3 Code over Tailscale HTTPS. T3 listens on loopback only (step 6), and admin owns the route, not dev (NOTES.md).
-# Its output stays visible: without HTTPS certificates on the tailnet (README.md, step 1) it waits on a link.
-sudo tailscale serve --bg --https=443 http://127.0.0.1:3773
+# Its output stays visible: if HTTPS is off on the tailnet (README.md, step 1), it prints a link to turn it on and waits.
+sudo tailscale serve --bg --https 443 http://127.0.0.1:3773
 
 step "4/7 Docker"
 # Colima runs Docker in a Linux VM, as dev, from boot, with nobody logged in (NOTES.md)
@@ -137,8 +137,8 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either (NOTES.md). The Work and Personal setups are T3's only
-# Claude instances, and its default one, on ~/.claude, is off.
+# T3 Code's managed policy, which dev can't change either (NOTES.md). Its Claude instances are locked as a whole, so
+# Work and Personal are the only ones: the default one, on ~/.claude, is off, and no other can be added.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -146,9 +146,11 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
-    "providerInstances.claudeAgent": {"locked": true, "value": {"driver": "claudeAgent", "enabled": false}},
-    "providerInstances.personal": {"locked": true, "value": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"}},
-    "providerInstances.work": {"locked": true, "value": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}}
+    "providerInstances": {"locked": true, "value": {
+      "claudeAgent": {"driver": "claudeAgent", "enabled": false},
+      "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
+      "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
+    }}
   }
 }
 EOF
@@ -162,8 +164,6 @@ grep -qs 'brew shellenv' ~/.zprofile || echo 'eval "$(/opt/homebrew/bin/brew she
   git clone -q https://github.com/zsh-users/zsh-syntax-highlighting.git ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
 sed -i '' 's/^plugins=(.*)/plugins=(git zsh-syntax-highlighting)/' ~/.zshrc
 mkdir -p ~/code
-# Files the agents create are readable only by dev
-grep -qs 'umask 077' ~/.zshenv || echo 'umask 077' >> ~/.zshenv
 [[ -x ~/.local/bin/claude ]] || curl -fsSL https://claude.ai/install.sh | bash
 [[ -x ~/.local/bin/t3 ]] || curl -fsSL https://t3.codes/install.sh | sh
 # Match the whole line: oh-my-zsh's .zshrc already mentions .local/bin in a comment
@@ -183,7 +183,7 @@ EOF
 
 if ! sudo -u dev -H /opt/homebrew/bin/gh auth status >/dev/null 2>&1; then
   echo "GitHub login, with Owen's account (owreed)."
-  # The token goes in a file: dev's Keychain is locked over SSH
+  # The token goes in a file: nobody logs in as dev, so its Keychain stays locked
   sudo -u dev -H /opt/homebrew/bin/gh auth login -h github.com -p https -w -s admin:ssh_signing_key,user:email,workflow --insecure-storage </dev/tty
   sudo -u dev -H /opt/homebrew/bin/gh auth setup-git
 fi
