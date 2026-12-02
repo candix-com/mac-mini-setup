@@ -10,6 +10,7 @@ On your laptop:
 2. If you never changed your policy, replace all of it with [policy.json](policy.json). Otherwise, ask Claude to add the `groups`, `tagOwners`, `postures`, `grants` and `ssh` entries of policy.json to your policy without removing any of yours, and paste the result.
 3. In `group:owner`, replace `you@candix.com` with the email you log in to Tailscale with.
 4. Click **Save**.
+5. Open https://login.tailscale.com/admin/dns. Under **HTTPS Certificates**, click **Enable HTTPS**.
 
 ## 2. macOS
 
@@ -44,32 +45,25 @@ On your laptop:
 ## 5. Your laptop
 
 1. Turn on the Tailscale app, logged in with your account.
-2. In Terminal:
+2. In Terminal, with the Mac mini's number in place of `<n>`:
    ```bash
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/candix-com/mac-mini-setup/main/laptop.sh)"
+   ssh -a dev@mini-<n> '.local/bin/t3 auth pairing create --base-url https://$(/opt/homebrew/bin/tailscale status --json | /usr/bin/jq -r ".CertDomains[0]")'
    ```
-3. Type the Mac mini's number.
-4. Claude asks twice to log in, first Work, then Personal: each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
+   It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
+3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
 
 Next Mac mini: step 2.
 
 ## Daily use
 
-| Do this                                               | How                                                                                                                                                                         |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open a Mac mini's terminal (all tabs still there)     | `mini-<n>`                                                                                                                                                                  |
-| Start Claude, Work or Personal setup                  | `claude-work` or `claude-personal`                                                                                                                                          |
-| New tab                                               | `Ctrl-b` then `c`                                                                                                                                                           |
-| Next / previous tab                                   | `Ctrl-b` then `n` / `p`                                                                                                                                                     |
-| List all tabs, jump to one                            | `Ctrl-b` then `w`                                                                                                                                                           |
-| Close a tab                                           | `exit`                                                                                                                                                                      |
-| Leave, keeping everything running                     | close the window                                                                                                                                                            |
-| Copy text                                             | `Cmd-R`, select, `Cmd-C`, then `Cmd-R` again to get scrolling back                                                                                                          |
-| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n>`, then `brew upgrade; sudo -u dev -H colima update`                                                                                                     |
-| Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                   |
-| Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                      |
-| See a Mac mini's screen                               | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                               |
-| After a power cut                                     | Each Mac mini waits for a FileVault password. mini-1: log in as `stats`. The others: plug in a screen and keyboard, log in as `admin`, then Apple menu → **Log Out admin**. |
-| Update Tailscale, after a Tailscale security bulletin | At the Mac mini, logged in as `admin`, in Terminal: `brew unpin tailscale && brew upgrade tailscale && sudo brew services restart tailscale && brew pin tailscale`          |
+| Do this                                               | How                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drive the agents, Work or Personal                    | https://app.t3.codes, which shows every Mac mini. Pick Work or Personal when you start a thread.                                                                                                                                  |
+| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
+| Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                         |
+| Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                            |
+| See a Mac mini's screen                               | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                                                                                     |
+| After a power cut                                     | Each Mac mini waits for a FileVault password. mini-1: log in as `stats`. The others: plug in a screen and keyboard, log in as `admin`, then Apple menu → **Log Out admin**.                                                       |
+| Update Tailscale, after a Tailscale security bulletin | At the Mac mini, logged in as `admin`, in Terminal: `brew unpin tailscale && brew upgrade tailscale && sudo brew services restart tailscale && brew pin tailscale`                                                                |
 
 If `ssh admin@…` shows a Tailscale link, open it and log in.

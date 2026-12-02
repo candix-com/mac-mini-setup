@@ -1,6 +1,6 @@
 # GitHub
 
-Do this in every repo the agents work on, and in this one (candix-com/mac-mini-setup), since the Mac minis and your laptop run its scripts.
+Do this in every repo the agents work on, and in this one (candix-com/mac-mini-setup), since the Mac minis run its scripts.
 
 1. **Settings** → **Rules** → **Rulesets** → **New ruleset** → **New branch ruleset**:
    - Ruleset name: `main`
