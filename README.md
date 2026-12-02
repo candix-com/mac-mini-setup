@@ -10,6 +10,7 @@ On your laptop:
 2. If you never changed your policy, replace all of it with [policy.json](policy.json). Otherwise, ask Claude to add the `groups`, `tagOwners`, `postures`, `grants` and `ssh` entries of policy.json to your policy without removing any of yours, and paste the result.
 3. In `group:owner`, replace `you@candix.com` with the email you log in to Tailscale with.
 4. Click **Save**.
+5. Open https://login.tailscale.com/admin/dns. Under **HTTPS Certificates**, click **Enable HTTPS**. It publishes the Mac minis' names, such as `mini-1.tail1234.ts.net`, in public certificate logs.
 
 ## 2. macOS
 
@@ -44,12 +45,12 @@ On your laptop:
 ## 5. Your laptop
 
 1. Turn on the Tailscale app, logged in with your account.
-2. In Terminal:
+2. In Terminal, with the Mac mini's number in place of `<n>`:
    ```bash
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/candix-com/mac-mini-setup/main/laptop.sh)"
+   ssh -t admin@mini-<n> 'sudo -u dev -H /Users/dev/.local/bin/t3 auth pairing create --base-url https://$(/opt/homebrew/bin/tailscale status --json | /usr/bin/jq -r ".CertDomains[0]")'
    ```
-3. Type the Mac mini's number.
-4. Claude asks twice to log in, first Work, then Personal: each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
+   Type admin's password. Within 5 minutes, use the link it prints: on the first Mac mini, open it in your browser and bookmark the page. On the next ones, in that page: **Settings** → **Environments** → **Add environment**, paste the link.
+3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
 
 Next Mac mini: step 2.
 
@@ -57,15 +58,9 @@ Next Mac mini: step 2.
 
 | Do this                                               | How                                                                                                                                                                         |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open a Mac mini's terminal (all tabs still there)     | `mini-<n>`                                                                                                                                                                  |
-| Start Claude, Work or Personal setup                  | `claude-work` or `claude-personal`                                                                                                                                          |
-| New tab                                               | `Ctrl-b` then `c`                                                                                                                                                           |
-| Next / previous tab                                   | `Ctrl-b` then `n` / `p`                                                                                                                                                     |
-| List all tabs, jump to one                            | `Ctrl-b` then `w`                                                                                                                                                           |
-| Close a tab                                           | `exit`                                                                                                                                                                      |
-| Leave, keeping everything running                     | close the window                                                                                                                                                            |
-| Copy text                                             | `Cmd-R`, select, `Cmd-C`, then `Cmd-R` again to get scrolling back                                                                                                          |
-| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n>`, then `brew upgrade; sudo -u dev -H colima update`                                                                                                     |
+| Drive the agents, Work or Personal                    | The T3 Code page you bookmarked in step 5. Pick Work or Personal when you start a thread.                                                                                   |
+| See Claude's usage limits                             | In T3 Code: **Usage** → **Limits**                                                                                                                                          |
+| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n>`, then `brew upgrade; sudo -u dev -H colima update; sudo -u dev -H /Users/dev/.local/bin/t3 update; sudo launchctl kickstart -k system/com.candix.t3`   |
 | Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                   |
 | Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                      |
 | See a Mac mini's screen                               | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                               |

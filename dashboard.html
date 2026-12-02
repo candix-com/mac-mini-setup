@@ -8,8 +8,8 @@
 <style>
 :root{
   --background:#07090e; --card:#0f141d; --line:#1d2533; --track:#1a2230;
-  --text:#eef2f8; --muted:#8a95a8; --faint:#4b5568;
-  --work:#8f90ff; --personal:#3fd6c3; --ok:#3ddc84; --warn:#ffb547; --critical:#ff5c6c;
+  --text:#eef2f8; --muted:#8a95a8;
+  --ok:#3ddc84; --warn:#ffb547; --critical:#ff5c6c;
   --monospace:'JetBrains Mono',ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box}
@@ -26,7 +26,7 @@ main.compact{grid-template-rows:1fr 1fr}
   border-radius:18px;padding:10px 16px 12px;display:flex;flex-direction:column;overflow:hidden;transition:border-color .6s}
 .card.hot{border-color:rgba(255,181,71,.45)}
 .card.down{border-color:rgba(255,92,108,.75)}
-.body{flex:1;display:flex;flex-direction:column;transition:opacity .6s,filter .6s}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;transition:opacity .6s,filter .6s}
 .down .body{opacity:.08;filter:grayscale(1)}
 
 .machine-header{display:flex;align-items:center;gap:12px;height:54px}
@@ -46,31 +46,6 @@ main.compact{grid-template-rows:1fr 1fr}
 .hot .cpu-bar{background:var(--warn)}
 .metric .label{font-size:22px;font-weight:700;color:var(--muted);letter-spacing:.06em;line-height:1;margin-top:5px}
 
-.setup{margin-top:8px;padding-top:8px;border-top:2px solid var(--line);flex:1;display:flex;flex-direction:column;justify-content:center}
-.setup-header{display:flex;justify-content:space-between;align-items:baseline}
-.setup[data-setup="work"]{--setup:var(--work)}
-.setup[data-setup="personal"]{--setup:var(--personal)}
-.setup-header .tag{font-size:22px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--setup)}
-.setup-header .five{font-size:28px;font-weight:700;color:var(--muted)}
-.setup-header .five b{color:var(--text)}
-.setup-header .five-reset{font-size:24px}
-.setup-figures{display:flex;align-items:baseline;justify-content:space-between;margin-top:-2px}
-.week{font-size:66px;font-weight:800;line-height:1;transition:color .6s}
-.week small{font-size:32px;color:var(--muted);margin-left:2px}
-.week-reset{font-size:32px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px}
-.week-reset svg{width:26px;height:26px}
-.week-reset b{color:var(--text)}
-.critical .week-reset b{color:var(--critical)}
-.critical .week{animation:pulse 2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.6}}
-.week-bar{margin-top:8px;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
-.week-bar i{display:block;height:100%;border-radius:4px;background:var(--setup);transition:width 1.2s cubic-bezier(.3,.7,.2,1),background .6s}
-.nodata .week{color:var(--faint)}
-.nodata .week small{display:none}
-.nodata .week-reset{color:var(--faint)}
-.nodata .week-reset svg{display:none}
-.nodata .week-reset b{color:inherit}
-
 .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
 .down .off{opacity:1}
@@ -84,17 +59,7 @@ main.compact{grid-template-rows:1fr 1fr}
 .compact .name{font-size:30px}
 .compact .metric{width:78px}.compact .metric .value{font-size:28px}
 .compact .metric .label{display:none}
-.compact .setup{margin-top:4px;padding-top:4px;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:12px;border-top-width:1px}
-.compact .setup-header{width:30px}.compact .setup-header .five{display:none}
-.compact .setup-header .tag{font-size:24px}
-.compact .setup-figures{flex:1;gap:10px}
-.compact .week{font-size:36px}.compact .week small{font-size:22px}
-.compact .week-reset{font-size:24px}.compact .week-reset svg{display:none}
-.compact .five-compact{display:block;font-size:22px;color:var(--muted);font-weight:700}
-.compact .week-bar{display:none}
 .compact .off .name-row{font-size:28px}.compact .off .big{font-size:36px;margin-top:4px}.compact .off .small{font-size:22px}
-.five-compact{display:none}
-.compact .five-compact b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -125,16 +90,6 @@ const build = (names) => {
             <div class="metric"><span class="value number cpu"><span>—</span><small>%</small></span><span class="bar"><i class="cpu-bar"></i></span><span class="label">CPU</span></div>
             <div class="metric"><span class="value number memory"><span>—</span><small>%</small></span><span class="bar"><i class="memory-bar"></i></span><span class="label">MEM</span></div>
           </div></div>
-        ${SETUPS.map((setup) => {
-          // The weekly limit is the big number: hitting it stops an account for
-          // days, the 5-hour one for hours
-          return `
-  <div class="setup" data-setup="${setup}">
-    <div class="setup-header"><span class="tag">${compact ? setup[0] : setup}</span><span class="five">5h <b class="number">—</b> <span class="five-reset number"></span></span></div>
-    <div class="setup-figures"><span class="week number"><span>—</span><small>%</small></span><span class="week-reset">${clockIcon}<b class="number">—</b></span><span class="five-compact">5h <b class="number">—</b></span></div>
-    <div class="week-bar"><i></i></div>
-  </div>`;
-        }).join('')}
       </div>
       <div class="off"><div class="name-row"><span class="dot"></span><span class="name"></span></div><div class="big">UNREACHABLE</div>
         <div class="small ago"></div></div>`;
@@ -151,8 +106,6 @@ const build = (names) => {
 
 let cards;
 
-const clockIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>`;
-
 const CRITICAL_PERCENT = 90;
 
 /* -----------------------------------------------------------------------------
@@ -161,22 +114,6 @@ const CRITICAL_PERCENT = 90;
 
 const formatAgo = (seconds) => {
   return seconds < 90 ? Math.round(seconds) + 's' : seconds < 90 * SECONDS_PER_MINUTE ? Math.round(seconds / SECONDS_PER_MINUTE) + ' min' : Math.round(seconds / SECONDS_PER_HOUR) + 'h';
-};
-
-/* -----------------------------------------------------------------------------
-/* formatReset
-/* -------------------------------------------------------------------------- */
-
-const formatReset = (remainingSeconds) => {
-  if (remainingSeconds <= 0) return 'now';
-
-  const hours = Math.floor(remainingSeconds / SECONDS_PER_HOUR);
-
-  const minutes = Math.floor((remainingSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
-
-  const seconds = Math.floor(remainingSeconds % SECONDS_PER_MINUTE);
-
-  return hours >= 1 ? `${hours}h${String(minutes).padStart(2, '0')}` : `${minutes}:${String(seconds).padStart(2, '0')}`;
 };
 
 const grid = document.querySelector('#grid');
@@ -261,75 +198,12 @@ const render = () => {
     memoryBar.style.width = machine.memory + '%';
 
     memoryBar.style.background = machine.memory >= CRITICAL_PERCENT ? 'var(--critical)' : '';
-
-    for (const setup of SETUPS) {
-      const setupElement = card.querySelector(`[data-setup="${setup}"]`);
-
-      const bar = setupElement.querySelector('.week-bar i');
-
-      const limits = machine.claude?.[setup] || {};
-
-      const five = limits.five;
-
-      const hasWeek = limits.week != null;
-
-      const week = setupElement.querySelector('.week');
-
-      const weekResetLabel = setupElement.querySelector('.week-reset b');
-
-      setupElement.classList.toggle('nodata', !hasWeek);
-
-      setupElement.classList.toggle('critical', limits.week >= CRITICAL_PERCENT);
-
-      week.querySelector('span').textContent = hasWeek ? limits.week : '—';
-
-      for (const fiveLabel of [setupElement.querySelector('.five b'), setupElement.querySelector('.five-compact b')]) {
-        fiveLabel.textContent = five != null ? five + '%' : '—';
-
-        fiveLabel.style.color = severityColor(five);
-      }
-
-      setupElement.querySelector('.five-reset').textContent = limits.fiveResetSeconds != null ? formatReset(limits.fiveResetSeconds - nowSeconds) : '';
-
-      week.style.color = severityColor(limits.week);
-
-      if (!hasWeek) {
-        weekResetLabel.textContent = 'no recent use';
-
-        bar.style.width = '0';
-
-        continue;
-      }
-
-      weekResetLabel.textContent =
-        limits.weekResetSeconds != null
-          ? new Date(limits.weekResetSeconds * MILLISECONDS_PER_SECOND).toLocaleString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit',
-              weekday: 'short',
-            })
-          : '';
-
-      bar.style.width = limits.week + '%';
-
-      bar.style.background = severityColor(limits.week);
-    }
   }
 };
 
 const SECONDS_PER_HOUR = 3600;
 
 const SECONDS_PER_MINUTE = 60;
-
-const SETUPS = ['work', 'personal'];
-
-/* -----------------------------------------------------------------------------
-/* severityColor
-/* -------------------------------------------------------------------------- */
-
-const severityColor = (percent) => {
-  return percent >= CRITICAL_PERCENT ? 'var(--critical)' : percent >= 75 ? 'var(--warn)' : '';
-};
 
 load();
 

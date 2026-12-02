@@ -7,13 +7,14 @@ fetch() { curl -fsSL "https://raw.githubusercontent.com/candix-com/mac-mini-setu
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 # Writes the LaunchDaemon $1, which runs as dev, from the plist keys on stdin as JSON members. It loads the job when
 # its plist changed or launchd hasn't loaded it. It logs outside dev's home, where dev can't plant a symlink for
-# launchd to follow.
+# launchd to follow. launchd starts jobs with umask 022, so Umask 63 (077) keeps what they create readable only by dev.
 daemon() {
   plutil -convert xml1 -o "$temporary/$1.plist" - <<EOF
-{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "UserName": "dev", $(cat)}
+{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": 63, "UserName": "dev", $(cat)}
 EOF
   # launchd opens the log as dev, who can't create files in /Library/Logs. Without the file the job exits with 78.
-  [[ -f /Library/Logs/$1.log ]] || sudo install -o dev -m 644 /dev/null "/Library/Logs/$1.log"
+  # Only dev and the admins read it: T3 Code logs a pairing token at each start.
+  [[ -f /Library/Logs/$1.log ]] || sudo install -o dev -m 600 /dev/null "/Library/Logs/$1.log"
   cmp -s "$temporary/$1.plist" "/Library/LaunchDaemons/$1.plist" && sudo launchctl print "system/$1" >/dev/null 2>&1 && return
   sudo install -m 644 "$temporary/$1.plist" "/Library/LaunchDaemons/$1.plist"
   sudo launchctl bootout "system/$1" 2>/dev/null || true
@@ -67,7 +68,7 @@ grep -qs 'brew shellenv' ~/.zprofile || echo 'eval "$(/opt/homebrew/bin/brew she
 eval "$(/opt/homebrew/bin/brew shellenv)"
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
-HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale tmux gh uv node pnpm colima docker docker-compose
+HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask google-chrome
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
@@ -80,6 +81,9 @@ if ! tailscale status >/dev/null 2>&1; then
 fi
 # Screen Sharing over Tailscale, since the firewall blocks it (NOTES.md)
 sudo tailscale serve --bg --tcp 5900 tcp://localhost:5900 >/dev/null
+# T3 Code over Tailscale HTTPS. T3 listens on loopback only (step 6), and admin owns the route, not dev (NOTES.md).
+# Its output stays visible: without HTTPS certificates on the tailnet (README.md, step 1) it waits on a link.
+sudo tailscale serve --bg --https=443 http://127.0.0.1:3773
 
 step "4/7 Docker"
 # Colima runs Docker in a Linux VM, as dev, from boot, with nobody logged in (NOTES.md)
@@ -98,8 +102,6 @@ step "5/7 Dashboard"
 fetch mini-stats "$temporary/mini-stats"
 sudo mkdir -p /usr/local/bin
 sudo install -o root -g wheel -m 755 "$temporary/mini-stats" /usr/local/bin/mini-stats
-# dev saves its Claude usage here for mini-stats. Made as dev, so root never writes through a path dev controls.
-sudo -u dev mkdir -p -m 755 /Users/Shared/claude-usage
 if [[ $number == 1 ]]; then
   fetch dashboard.html "$temporary/dashboard.html"
   sudo -u stats -H mkdir -p /Users/stats/.dashboard /Users/stats/Library/LaunchAgents
@@ -120,9 +122,7 @@ else
   sudo dscl . -create /Users/stats UserShell /usr/local/bin/mini-stats
 fi
 
-step "6/7 dev: shell, Claude Code and GitHub"
-fetch claude-usage-statusline.sh "$temporary/statusline"
-sudo install -o root -g wheel -m 755 "$temporary/statusline" /usr/local/bin/claude-usage-statusline
+step "6/7 dev: shell, Claude Code, T3 Code and GitHub"
 # Both Claude setups read managed-settings.json, and dev can't change it (NOTES.md). Attribution is off, so PRs get
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
@@ -134,8 +134,22 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "autoMemoryEnabled": false,
   "enabledPlugins": {"engineering@candix": true, "maintainer@candix": true, "reviewers@candix": true},
   "env": {"DISABLE_ERROR_REPORTING": "1", "DISABLE_TELEMETRY": "1"},
-  "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}},
-  "statusLine": {"command": "/usr/local/bin/claude-usage-statusline", "type": "command"}
+  "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
+}
+EOF
+# T3 Code's managed policy, which dev can't change either (NOTES.md). The Work and Personal setups are T3's only
+# Claude instances, and its default one, on ~/.claude, is off.
+sudo mkdir -p "/Library/Application Support/T3Code"
+sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
+{
+  "limits": {"connect": false, "providers": {"allowedDrivers": ["claudeAgent"]}, "telemetry": false},
+  "organization": "Candix",
+  "schemaVersion": 1,
+  "settings": {
+    "providerInstances.claudeAgent": {"locked": true, "value": {"driver": "claudeAgent", "enabled": false}},
+    "providerInstances.personal": {"locked": true, "value": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"}},
+    "providerInstances.work": {"locked": true, "value": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}}
+  }
 }
 EOF
 sudo -u dev -H /bin/bash -s <<'EOF'
@@ -147,11 +161,11 @@ grep -qs 'brew shellenv' ~/.zprofile || echo 'eval "$(/opt/homebrew/bin/brew she
 [[ -d ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting ]] ||
   git clone -q https://github.com/zsh-users/zsh-syntax-highlighting.git ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting
 sed -i '' 's/^plugins=(.*)/plugins=(git zsh-syntax-highlighting)/' ~/.zshrc
-printf 'set -g mouse on\nset -g history-limit 50000\nset -g renumber-windows on\n' > ~/.tmux.conf
 mkdir -p ~/code
 # Files the agents create are readable only by dev
 grep -qs 'umask 077' ~/.zshenv || echo 'umask 077' >> ~/.zshenv
 [[ -x ~/.local/bin/claude ]] || curl -fsSL https://claude.ai/install.sh | bash
+[[ -x ~/.local/bin/t3 ]] || curl -fsSL https://t3.codes/install.sh | sh
 # Match the whole line: oh-my-zsh's .zshrc already mentions .local/bin in a comment
 grep -qsxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 # Lets dev run docker compose: the docker CLI looks for its plugins in ~/.docker/cli-plugins
@@ -165,13 +179,6 @@ grep -qsxF 'export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"' ~/.zs
   echo 'export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"' >> ~/.zshenv
 grep -qsxF 'export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock' ~/.zshenv ||
   echo 'export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock' >> ~/.zshenv
-for setup in work personal; do
-  printf '#!/bin/bash\nexport CLAUDE_CONFIG_DIR="$HOME/.claude-%s"\nexec "$HOME/.local/bin/claude" "$@"\n' "$setup" > ~/.local/bin/claude-$setup
-  chmod 755 ~/.local/bin/claude-$setup
-done
-# Plain claude would start a third, unlabeled setup, so it prints the two commands instead. In a shell that a
-# claude-work or claude-personal session starts, CLAUDE_CONFIG_DIR is set, so it runs claude.
-printf '%s\n' 'claude() { [[ -n $CLAUDE_CONFIG_DIR ]] && { command claude "$@"; return; }; echo "Type claude-work or claude-personal." >&2; return 1; }' > ~/.oh-my-zsh/custom/claude.zsh
 EOF
 
 if ! sudo -u dev -H /opt/homebrew/bin/gh auth status >/dev/null 2>&1; then
@@ -207,6 +214,16 @@ daemon com.candix.skills <<'EOF'
 "ProgramArguments": ["/bin/sh", "-c", "cd /Users/dev/.candix-skills && /usr/bin/git fetch -q https://github.com/candix-com/skills.git main && /usr/bin/git checkout -q --force --detach FETCH_HEAD && /usr/bin/git clean -qffdx && /usr/bin/git submodule sync -q && /usr/bin/git submodule update -q --init --force --checkout && /usr/bin/git submodule foreach -q '/usr/bin/git clean -qffdx'"],
 "StartInterval": 300
 EOF
+
+# T3 Code, as dev, from boot, with nobody logged in: t3 service install writes a LaunchAgent, which needs a login.
+# Without --host it would listen on every interface, and without --port take the next free one, away from the
+# Tailscale route. Interactive keeps launchd from throttling the agents' builds, as T3's own service does.
+daemon com.candix.t3 <<'EOF'
+"KeepAlive": true, "ProcessType": "Interactive",
+"ProgramArguments": ["/Users/dev/.local/bin/t3", "serve", "--host", "127.0.0.1", "--port", "3773"]
+EOF
+# T3 reads its policy only when it starts. It resumes the threads that were running.
+sudo launchctl kickstart -k system/com.candix.t3
 
 # Last, because turning on the firewall cuts the internet for a few seconds
 step "7/7 Settings"

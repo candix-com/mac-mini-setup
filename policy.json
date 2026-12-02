@@ -16,18 +16,11 @@
       "src": ["group:owner"],
       "srcPosture": ["posture:mac"],
       "dst": ["tag:mini"],
-      "ip": ["tcp:22", "tcp:5900"]
+      "ip": ["tcp:22", "tcp:443", "tcp:5900"]
     },
     { "src": ["tag:dashboard"], "dst": ["tag:mini"], "ip": ["tcp:22"] }
   ],
   "ssh": [
-    {
-      "action": "accept",
-      "src": ["group:owner"],
-      "srcPosture": ["posture:mac"],
-      "dst": ["tag:mini"],
-      "users": ["dev"]
-    },
     {
       "action": "check",
       "src": ["group:owner"],
