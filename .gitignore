@@ -7,6 +7,7 @@
 !/.claude/settings.json
 
 # Files
+!/azure-token
 !/dashboard-data.sh
 !/dashboard.html
 !/dashboard.sh
