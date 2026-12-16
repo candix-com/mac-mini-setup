@@ -50,7 +50,7 @@ On your laptop:
    ssh -a dev@mini-<n> '.local/bin/t3 auth pairing create --base-url https://$(/opt/homebrew/bin/tailscale status --json | /usr/bin/jq -r ".CertDomains[0]")'
    ```
    It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
-3. In T3 Code, open a terminal on that Mac mini and log in to Claude: paste `claude auth login` and press Enter. Click the link it prints, approve it in the browser with your Claude account, copy the code the page shows, paste it in the terminal and press Enter.
+3. In T3 Code, open a terminal on that Mac mini and log in to Claude: paste `claude auth login` and press Enter. Click the link it prints, approve it in the browser with your Candix Claude account, copy the code the page shows, paste it in the terminal and press Enter.
 4. Codex, on the Azure credits. Give the Mac mini its own Azure identity:
    1. Open https://shell.azure.com and log in with your Candix Microsoft account. If it asks, choose **Bash**.
    2. Paste this, with the Mac mini's number in place of `<n>`, and press Enter:
