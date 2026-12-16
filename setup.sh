@@ -70,7 +70,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
-HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask google-chrome
+HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask codex google-chrome
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
 if ! tailscale status >/dev/null 2>&1; then
@@ -126,7 +126,7 @@ else
   sudo dscl . -create /Users/stats UserShell /usr/local/bin/mini-stats
 fi
 
-step "6/7 dev: shell, Claude Code, T3 Code and GitHub"
+step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # Both Claude setups read managed-settings.json, and dev can't change it (NOTES.md). Attribution is off, so PRs get
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
@@ -141,12 +141,13 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either (NOTES.md). Its Claude instances are locked as a whole, so
-# Work and Personal are the only ones: the default one, on ~/.claude, is off, and no other can be added.
+# T3 Code's managed policy, which dev can't change either (NOTES.md). Its provider instances are locked as a whole,
+# so Work, Personal and Codex are the only ones: the default Claude one, on ~/.claude, is off, and no other can be
+# added.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
-  "limits": {"connect": false, "providers": {"allowedDrivers": ["claudeAgent"]}, "telemetry": false},
+  "limits": {"connect": false, "providers": {"allowedDrivers": ["claudeAgent", "codex"]}, "telemetry": false},
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
@@ -154,6 +155,7 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
       "locked": true,
       "value": {
         "claudeAgent": {"driver": "claudeAgent", "enabled": false},
+        "codex": {"driver": "codex"},
         "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
         "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
       }
@@ -175,6 +177,23 @@ mkdir -p ~/code
 [[ -x ~/.local/bin/t3 ]] || curl -fsSL https://t3.codes/install.sh | sh
 # Match the whole line: oh-my-zsh's .zshrc already mentions .local/bin in a comment
 grep -qsxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+# Codex talks to Candix's Azure OpenAI resource, so it spends the Azure credits. requires_openai_auth makes it send
+# the key that codex login saves (README.md, step 5). Analytics are off, like Claude Code's telemetry (NOTES.md).
+# Written once: Codex keeps its own settings in this file too.
+mkdir -p ~/.codex
+[[ -f ~/.codex/config.toml ]] || cat > ~/.codex/config.toml <<'TOML'
+model = "gpt-6.3-astra"
+model_provider = "azure"
+
+[analytics]
+enabled = false
+
+[model_providers.azure]
+name = "Azure OpenAI"
+base_url = "https://candix-resource.services.ai.azure.com/openai/v1"
+requires_openai_auth = true
+wire_api = "responses"
+TOML
 # Lets dev run docker compose: the docker CLI looks for its plugins in ~/.docker/cli-plugins
 mkdir -p ~/.docker/cli-plugins
 ln -sf /opt/homebrew/lib/docker/cli-plugins/docker-compose ~/.docker/cli-plugins/docker-compose

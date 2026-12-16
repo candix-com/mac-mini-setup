@@ -51,6 +51,7 @@ On your laptop:
    ```
    It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
 3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
+4. In the same terminal, save the Azure key for Codex: run `codex login --with-api-key`, paste the key from the model's page in Microsoft Foundry, press Enter, then Ctrl-D.
 
 Next Mac mini: step 2.
 
@@ -58,7 +59,7 @@ Next Mac mini: step 2.
 
 | Do this                                               | How                                                                                                                                                                                                                               |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drive the agents, Work or Personal                    | https://app.t3.codes, which shows every Mac mini. Pick Work or Personal when you start a thread.                                                                                                                                  |
+| Drive the agents: Work, Personal or Codex             | https://app.t3.codes, which shows every Mac mini. Pick Work, Personal or Codex when you start a thread.                                                                                                                           |
 | Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
 | Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                         |
 | Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                            |
