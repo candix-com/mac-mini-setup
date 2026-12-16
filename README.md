@@ -75,7 +75,6 @@ On your laptop:
       ```
    7. Press Command-V. The key appears on the screen. Then press Ctrl-C, not Ctrl-D: `stty -icanon` lets the terminal take the key's long line, and turns Ctrl-D off.
    8. Save the downloaded file in your password manager as `mini-<n>`, then delete it from Downloads.
-   9. In T3 Code, go to **Settings** → **Providers**, pick that Mac mini and open **Antigravity**. Under **Antigravity setup**, click **Install Antigravity**.
 6. Check it: start a thread on that Mac mini with Codex and one with Antigravity, and send each `hi`. Each should answer.
 
 Next Mac mini: step 2.
