@@ -143,10 +143,10 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Its provider instances are locked as a whole,
 # so Work, Personal, Codex and Antigravity are the only ones: the default Claude one, on ~/.claude, is off, and no
-# other can be added. Antigravity bills Candix's Google Cloud project through Vertex AI, which T3 calls Agent
-# Platform, so it spends the Google credits. T3 leaves an Antigravity instance off unless enabled.
-# T3 writes thread titles, branch names and commit messages with gpt-6-luna by default, which Azure has no
-# deployment of, so the policy names the one it has.
+# other can be added. Codex is its driver's default instance, so allowedDrivers alone turns it on. T3 calls Vertex AI
+# Agent Platform, and leaves an Antigravity instance off unless enabled. T3 writes thread titles, branch names and
+# commit messages with gpt-6-luna by default, and candix-resource has no deployment of it, so the policy names
+# gpt-6.3-astra.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -163,17 +163,30 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
           "enabled": true
         },
         "claudeAgent": {"driver": "claudeAgent", "enabled": false},
-        "codex": {"driver": "codex"},
         "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
         "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
       }
     },
-    "textGenerationModelSelection": {
-      "locked": true,
-      "value": {"instanceId": "codex", "model": "gpt-6.3-astra", "options": [{"id": "reasoningEffort", "value": "low"}]}
-    }
+    "textGenerationModelSelection.model": {"locked": false, "value": "gpt-6.3-astra"}
   }
 }
+EOF
+# Codex's system settings. dev's ~/.codex/config.toml, where Codex keeps its own settings, outranks them.
+# requires_openai_auth makes Codex send the key that codex login saves (README.md, step 5): env_key would put it in
+# the LaunchDaemon plist or T3's policy, both readable by every user. Analytics are off, like Claude Code's telemetry
+# (NOTES.md).
+sudo mkdir -p /etc/codex
+sudo tee /etc/codex/config.toml >/dev/null <<'EOF'
+model = "gpt-6.3-astra"
+model_provider = "azure"
+
+[analytics]
+enabled = false
+
+[model_providers.azure]
+base_url = "https://candix-resource.openai.azure.com/openai/v1"
+name = "Azure OpenAI"
+requires_openai_auth = true
 EOF
 sudo -u dev -H /bin/bash -s <<'EOF'
 set -euo pipefail
@@ -189,23 +202,6 @@ mkdir -p ~/code
 [[ -x ~/.local/bin/t3 ]] || curl -fsSL https://t3.codes/install.sh | sh
 # Match the whole line: oh-my-zsh's .zshrc already mentions .local/bin in a comment
 grep -qsxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-# Codex talks to Candix's Azure OpenAI resource, so it spends the Azure credits. requires_openai_auth makes it send
-# the key that codex login saves (README.md, step 5). Analytics are off, like Claude Code's telemetry (NOTES.md).
-# Written once: Codex keeps its own settings in this file too.
-mkdir -p ~/.codex
-[[ -f ~/.codex/config.toml ]] || cat > ~/.codex/config.toml <<'TOML'
-model = "gpt-6.3-astra"
-model_provider = "azure"
-
-[analytics]
-enabled = false
-
-[model_providers.azure]
-name = "Azure OpenAI"
-base_url = "https://candix-resource.services.ai.azure.com/openai/v1"
-requires_openai_auth = true
-wire_api = "responses"
-TOML
 # Lets dev run docker compose: the docker CLI looks for its plugins in ~/.docker/cli-plugins
 mkdir -p ~/.docker/cli-plugins
 ln -sf /opt/homebrew/lib/docker/cli-plugins/docker-compose ~/.docker/cli-plugins/docker-compose
