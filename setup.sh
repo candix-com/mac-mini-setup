@@ -70,7 +70,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
-HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask codex gcloud-cli google-chrome
+HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask codex google-chrome
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
 if ! tailscale status >/dev/null 2>&1; then
