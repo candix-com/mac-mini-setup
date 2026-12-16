@@ -127,7 +127,7 @@ else
 fi
 
 step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
-# Both Claude setups read managed-settings.json, and dev can't change it (NOTES.md). Attribution is off, so PRs get
+# Claude Code reads managed-settings.json, and dev can't change it (NOTES.md). Attribution is off, so PRs get
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
 # not a repository.
@@ -142,9 +142,8 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 }
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
-# adding one. The default Claude instance, on ~/.claude, is off. Antigravity's is off unless enabled, and T3 adds
-# Codex's itself. T3's own model for titles and commit messages, gpt-6-luna, has no Azure deployment, so the policy
-# sets gpt-6.3-astra, as a default only.
+# adding one. Antigravity's is off unless enabled, and T3 adds Claude's and Codex's itself. T3's own model for titles
+# and commit messages, gpt-6-luna, has no Azure deployment, so the policy sets gpt-6.3-astra, as a default only.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -159,10 +158,7 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
           "config": {"authMethod": "agent-platform", "gcpLocation": "global", "gcpProject": "candix"},
           "driver": "antigravity",
           "enabled": true
-        },
-        "claudeAgent": {"driver": "claudeAgent", "enabled": false},
-        "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
-        "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
+        }
       }
     },
     "textGenerationModelSelection.model": {"locked": false, "value": "gpt-6.3-astra"}
@@ -238,7 +234,7 @@ fi
 git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
-# Both setups load the candix plugins in place from this clone (managed-settings.json). It is private, so it is
+# Claude Code loads the candix plugins in place from this clone (managed-settings.json). It is private, so it is
 # cloned after the GitHub login.
 [[ -d ~/.candix-skills ]] || $gh repo clone candix-com/skills ~/.candix-skills -- -q --recurse-submodules
 EOF
