@@ -51,12 +51,32 @@ On your laptop:
    ```
    It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
 3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
-4. In Azure Cloud Shell (https://shell.azure.com), create that Mac mini's identity for Codex:
-   ```bash
-   az ad sp create-for-rbac --name mini-<n> --role "Cognitive Services OpenAI User" --scopes "$(az cognitiveservices account list --query "[?name=='candix-resource'].id" --output tsv)"
-   ```
-   In the same T3 Code terminal, run `mkdir -p ~/.codex && cat > ~/.codex/azure.json`, paste what the command printed, press Enter, then Ctrl-D.
-5. In the Google Cloud console, in the `candix` project, create a service account named `mini-<n>` with the Agent Platform User role, and a JSON key for it. In the same terminal, save that key for Antigravity: run `mkdir -p ~/.config/gcloud && cat > ~/.config/gcloud/application_default_credentials.json`, paste the contents of the key file, press Enter, then Ctrl-D. Then, in T3 Code's provider settings for that Mac mini, install Antigravity.
+4. Codex, on the Azure credits. Give the Mac mini its own Azure identity:
+   1. Open https://shell.azure.com and log in with your Candix Microsoft account. If it asks, choose **Bash**.
+   2. Paste this, with the Mac mini's number in place of `<n>`, and press Enter:
+      ```bash
+      az ad sp create-for-rbac --name mini-<n> --role "Cognitive Services OpenAI User" --scopes "$(az cognitiveservices account list --query "[?name=='candix-resource'].id" --output tsv)"
+      ```
+   3. It prints a warning, then a block that starts with `{` and ends with `}`. Copy that block, braces included.
+   4. In the T3 Code terminal of step 3, paste this and press Enter:
+      ```bash
+      mkdir -p ~/.codex && cat > ~/.codex/azure.json
+      ```
+   5. Paste the block, press Enter, then press Ctrl-D.
+5. Antigravity, on the Google credits. Give the Mac mini its own Google identity:
+   1. Open https://console.cloud.google.com/iam-admin/serviceaccounts/create?project=candix.
+   2. In **Service account name**, type `mini-<n>`, with the Mac mini's number in place of `<n>`. Click **Create and continue**.
+   3. Click **Select a role**, type `Agent Platform User`, click the role with exactly that name, then click **Done**.
+   4. In the list, click the account you just created. Click the **Keys** tab, then **Add key** → **Create new key** → **JSON** → **Create**. A file downloads.
+   5. Open the downloaded file with TextEdit, select all of it and copy it.
+   6. In the T3 Code terminal of step 3, paste this and press Enter:
+      ```bash
+      mkdir -p ~/.config/gcloud && cat > ~/.config/gcloud/application_default_credentials.json
+      ```
+   7. Paste the file's contents, press Enter, then press Ctrl-D.
+   8. Save the downloaded file in your password manager as `mini-<n>`, then delete it from Downloads.
+   9. In T3 Code, go to **Settings** → **Providers**, pick that Mac mini and open **Antigravity**. Under **Antigravity setup**, click **Install Antigravity**.
+6. Check it: start a thread on that Mac mini with Codex and one with Antigravity, and send each `hi`. Each should answer.
 
 Next Mac mini: step 2.
 
