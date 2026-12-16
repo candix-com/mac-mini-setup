@@ -177,7 +177,7 @@ EOF
 # (NOTES.md). The catalog is Codex's own, cut down to the one model candix-resource has a deployment of, so Codex and
 # T3 offer no other and start on it. CODEX_HOME keeps Codex from creating ~/.codex for admin.
 sudo mkdir -p /etc/codex
-CODEX_HOME=$temporary codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
+CODEX_HOME="$temporary" codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
   sudo tee /etc/codex/models.json >/dev/null
 sudo tee /etc/codex/config.toml >/dev/null <<'EOF'
 model_catalog_json = "/etc/codex/models.json"
