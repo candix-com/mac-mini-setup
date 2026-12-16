@@ -70,7 +70,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
-HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask codex google-chrome
+HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask codex gcloud-cli google-chrome
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
 if ! tailscale status >/dev/null 2>&1; then
@@ -142,18 +142,24 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 }
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Its provider instances are locked as a whole,
-# so Work, Personal and Codex are the only ones: the default Claude one, on ~/.claude, is off, and no other can be
-# added.
+# so Work, Personal, Codex and Antigravity are the only ones: the default Claude one, on ~/.claude, is off, and no
+# other can be added. Antigravity bills Candix's Google Cloud project through Vertex AI, which T3 calls Agent
+# Platform, so it spends the Google credits. T3 leaves an Antigravity instance off unless enabled.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
-  "limits": {"connect": false, "providers": {"allowedDrivers": ["claudeAgent", "codex"]}, "telemetry": false},
+  "limits": {"connect": false, "providers": {"allowedDrivers": ["antigravity", "claudeAgent", "codex"]}, "telemetry": false},
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
     "providerInstances": {
       "locked": true,
       "value": {
+        "antigravity": {
+          "config": {"authMethod": "agent-platform", "gcpLocation": "global", "gcpProject": "candix"},
+          "driver": "antigravity",
+          "enabled": true
+        },
         "claudeAgent": {"driver": "claudeAgent", "enabled": false},
         "codex": {"driver": "codex"},
         "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
