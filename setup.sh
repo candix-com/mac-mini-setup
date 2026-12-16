@@ -145,6 +145,8 @@ EOF
 # so Work, Personal, Codex and Antigravity are the only ones: the default Claude one, on ~/.claude, is off, and no
 # other can be added. Antigravity bills Candix's Google Cloud project through Vertex AI, which T3 calls Agent
 # Platform, so it spends the Google credits. T3 leaves an Antigravity instance off unless enabled.
+# T3 writes thread titles, branch names and commit messages with gpt-6-luna by default, which Azure has no
+# deployment of, so the policy names the one it has.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -165,6 +167,10 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
         "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
         "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
       }
+    },
+    "textGenerationModelSelection": {
+      "locked": true,
+      "value": {"instanceId": "codex", "model": "gpt-6.3-astra", "options": [{"id": "reasoningEffort", "value": "low"}]}
     }
   }
 }
