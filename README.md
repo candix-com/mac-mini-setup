@@ -68,12 +68,12 @@ On your laptop:
    2. In **Service account name**, type `mini-<n>`, with the Mac mini's number in place of `<n>`. Click **Create and continue**.
    3. Click **Select a role**, type `Agent Platform User`, click the role with exactly that name, then click **Done**.
    4. In the list, click the account you just created. Click the **Keys** tab, then **Add key** → **Create new key** → **JSON** → **Create**. A file downloads.
-   5. Open the downloaded file with TextEdit, select all of it and copy it.
+   5. In the Downloads folder, right-click the downloaded file and choose **Open With** → **TextEdit**. Press Command-A, then Command-C.
    6. In the T3 Code terminal of step 3, paste this and press Enter:
       ```bash
-      mkdir -p ~/.config/gcloud && cat > ~/.config/gcloud/application_default_credentials.json
+      mkdir -p ~/.config/gcloud && stty -icanon && cat > ~/.config/gcloud/application_default_credentials.json
       ```
-   7. Paste the file's contents, press Enter, then press Ctrl-D.
+   7. Press Command-V. The key appears on the screen. Then press Ctrl-C, not Ctrl-D: `stty -icanon` lets the terminal take the key's long line, and turns Ctrl-D off.
    8. Save the downloaded file in your password manager as `mini-<n>`, then delete it from Downloads.
    9. In T3 Code, go to **Settings** → **Providers**, pick that Mac mini and open **Antigravity**. Under **Antigravity setup**, click **Install Antigravity**.
 6. Check it: start a thread on that Mac mini with Codex and one with Antigravity, and send each `hi`. Each should answer.
