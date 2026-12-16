@@ -1,0 +1,9 @@
+#!/bin/bash
+# Prints an Azure access token for this Mac mini's service principal, whose credentials are in ~/.codex/azure.json
+# (README.md, step 5). Codex runs it (setup.sh). jq builds the request body, so the secret never shows in a process
+# list.
+set -euo pipefail
+
+jq -r '@uri "client_id=\(.appId)&client_secret=\(.password)&grant_type=client_credentials&scope=https://ai.azure.com/.default"' ~/.codex/azure.json |
+  curl -fsS -d @- "https://login.microsoftonline.com/$(jq -r .tenant ~/.codex/azure.json)/oauth2/v2.0/token" |
+  jq -r .access_token

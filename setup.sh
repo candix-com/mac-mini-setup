@@ -169,9 +169,11 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   }
 }
 EOF
-# Codex's system settings (NOTES.md). requires_openai_auth makes Codex send the key that codex login saves: env_key
-# would need it in a file every user can read. The catalog is Codex's own, cut down to the only model with an Azure
-# deployment. The host is not the services.ai.azure.com one Foundry shows, which Codex doesn't treat as Azure.
+# Codex's system settings (NOTES.md). azure-token gets Codex a token for this Mac mini's own Azure identity. The
+# catalog is Codex's own, cut down to the only model with an Azure deployment. The host is not the
+# services.ai.azure.com one Foundry shows, which Codex doesn't treat as Azure.
+fetch azure-token "$temporary/azure-token"
+sudo install -o root -g wheel -m 755 "$temporary/azure-token" /usr/local/bin/azure-token
 sudo mkdir -p /etc/codex
 codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
   sudo tee /etc/codex/models.json >/dev/null
@@ -185,7 +187,9 @@ enabled = false
 [model_providers.azure]
 base_url = "https://candix-resource.openai.azure.com/openai/v1"
 name = "Azure OpenAI"
-requires_openai_auth = true
+
+[model_providers.azure.auth]
+command = "/usr/local/bin/azure-token"
 EOF
 sudo -u dev -H /bin/bash -s <<'EOF'
 set -euo pipefail
