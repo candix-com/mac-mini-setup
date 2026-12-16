@@ -52,7 +52,7 @@ On your laptop:
    It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
 3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
 4. In the same terminal, save the Azure key for Codex: run `cat | codex login --with-api-key`, paste the key from the `gpt-6.3-astra` deployment's page of `candix-resource` in Microsoft Foundry, press Enter, then Ctrl-D.
-5. In the same terminal, save the Google key for Antigravity: run `mkdir -p ~/.config/gcloud && cat > ~/.config/gcloud/application_default_credentials.json`, paste the contents of a JSON key of that Mac mini's service account, `mini-<n>`, in the `candix` Google Cloud project, press Enter, then Ctrl-D. Then, in T3 Code's provider settings for that Mac mini, install Antigravity.
+5. In the Google Cloud console, in the `candix` project, create a service account named `mini-<n>` with the Agent Platform User role, and a JSON key for it. In the same terminal, save that key for Antigravity: run `mkdir -p ~/.config/gcloud && cat > ~/.config/gcloud/application_default_credentials.json`, paste the contents of the key file, press Enter, then Ctrl-D. Then, in T3 Code's provider settings for that Mac mini, install Antigravity.
 
 Next Mac mini: step 2.
 

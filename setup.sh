@@ -141,9 +141,10 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either (NOTES.md). Its provider instances are locked as a whole,
-# so no other can be added: the default Claude one, on ~/.claude, is off, Antigravity's is off unless enabled, and
-# Codex's needs no entry. T3's default model for titles and commit messages, gpt-6-luna, has no Azure deployment.
+# T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
+# adding one. The default Claude instance, on ~/.claude, is off. Antigravity's is off unless enabled, and T3 adds
+# Codex's itself. T3's own model for titles and commit messages, gpt-6-luna, has no Azure deployment, so the policy
+# sets gpt-6.3-astra, as a default only.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -170,7 +171,7 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 EOF
 # Codex's system settings (NOTES.md). requires_openai_auth makes Codex send the key that codex login saves: env_key
 # would need it in a file every user can read. The catalog is Codex's own, cut down to the only model with an Azure
-# deployment.
+# deployment. The host is not the services.ai.azure.com one Foundry shows, which Codex doesn't treat as Azure.
 sudo mkdir -p /etc/codex
 codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
   sudo tee /etc/codex/models.json >/dev/null
