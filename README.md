@@ -51,6 +51,8 @@ On your laptop:
    ```
    It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
 3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
+4. In the same terminal, save the Azure key for Codex: run `cat | codex login --with-api-key`, paste the key from the `gpt-6.3-astra` deployment's page of `candix-resource` in Microsoft Foundry, press Enter, then Ctrl-D.
+5. In the Google Cloud console, in the `candix` project, create a service account named `mini-<n>` with the Agent Platform User role, and a JSON key for it. In the same terminal, save that key for Antigravity: run `mkdir -p ~/.config/gcloud && cat > ~/.config/gcloud/application_default_credentials.json`, paste the contents of the key file, press Enter, then Ctrl-D. Then, in T3 Code's provider settings for that Mac mini, install Antigravity.
 
 Next Mac mini: step 2.
 
@@ -58,7 +60,7 @@ Next Mac mini: step 2.
 
 | Do this                                               | How                                                                                                                                                                                                                               |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drive the agents, Work or Personal                    | https://app.t3.codes, which shows every Mac mini. Pick Work or Personal when you start a thread.                                                                                                                                  |
+| Drive the agents                                      | https://app.t3.codes, which shows every Mac mini. Pick Work, Personal, Codex or Antigravity when you start a thread.                                                                                                              |
 | Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
 | Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                         |
 | Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                            |

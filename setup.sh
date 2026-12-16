@@ -70,7 +70,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
-HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask google-chrome
+HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask codex google-chrome
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
 if ! tailscale status >/dev/null 2>&1; then
@@ -126,7 +126,7 @@ else
   sudo dscl . -create /Users/stats UserShell /usr/local/bin/mini-stats
 fi
 
-step "6/7 dev: shell, Claude Code, T3 Code and GitHub"
+step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # Both Claude setups read managed-settings.json, and dev can't change it (NOTES.md). Attribution is off, so PRs get
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
@@ -141,25 +141,51 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either (NOTES.md). Its Claude instances are locked as a whole, so
-# Work and Personal are the only ones: the default one, on ~/.claude, is off, and no other can be added.
+# T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
+# adding one. The default Claude instance, on ~/.claude, is off. Antigravity's is off unless enabled, and T3 adds
+# Codex's itself. T3's own model for titles and commit messages, gpt-6-luna, has no Azure deployment, so the policy
+# sets gpt-6.3-astra, as a default only.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
-  "limits": {"connect": false, "providers": {"allowedDrivers": ["claudeAgent"]}, "telemetry": false},
+  "limits": {"connect": false, "providers": {"allowedDrivers": ["antigravity", "claudeAgent", "codex"]}, "telemetry": false},
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
     "providerInstances": {
       "locked": true,
       "value": {
+        "antigravity": {
+          "config": {"authMethod": "agent-platform", "gcpLocation": "global", "gcpProject": "candix"},
+          "driver": "antigravity",
+          "enabled": true
+        },
         "claudeAgent": {"driver": "claudeAgent", "enabled": false},
         "personal": {"config": {"homePath": "~/.claude-personal"}, "displayName": "Personal", "driver": "claudeAgent"},
         "work": {"config": {"homePath": "~/.claude-work"}, "displayName": "Work", "driver": "claudeAgent"}
       }
-    }
+    },
+    "textGenerationModelSelection.model": {"locked": false, "value": "gpt-6.3-astra"}
   }
 }
+EOF
+# Codex's system settings (NOTES.md). requires_openai_auth makes Codex send the key that codex login saves: env_key
+# would need it in a file every user can read. The catalog is Codex's own, cut down to the only model with an Azure
+# deployment. The host is not the services.ai.azure.com one Foundry shows, which Codex doesn't treat as Azure.
+sudo mkdir -p /etc/codex
+codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
+  sudo tee /etc/codex/models.json >/dev/null
+sudo tee /etc/codex/config.toml >/dev/null <<'EOF'
+model_catalog_json = "/etc/codex/models.json"
+model_provider = "azure"
+
+[analytics]
+enabled = false
+
+[model_providers.azure]
+base_url = "https://candix-resource.openai.azure.com/openai/v1"
+name = "Azure OpenAI"
+requires_openai_auth = true
 EOF
 sudo -u dev -H /bin/bash -s <<'EOF'
 set -euo pipefail
