@@ -142,11 +142,8 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 }
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Its provider instances are locked as a whole,
-# so Work, Personal, Codex and Antigravity are the only ones: the default Claude one, on ~/.claude, is off, and no
-# other can be added. Codex is its driver's default instance, so allowedDrivers alone turns it on. T3 calls Vertex AI
-# Agent Platform, and leaves an Antigravity instance off unless enabled. T3 writes thread titles, branch names and
-# commit messages with gpt-6-luna by default, and candix-resource has no deployment of it, so the policy names
-# gpt-6.3-astra.
+# so no other can be added: the default Claude one, on ~/.claude, is off, Antigravity's is off unless enabled, and
+# Codex's needs no entry. T3's default model for titles and commit messages, gpt-6-luna, has no Azure deployment.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -171,13 +168,11 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   }
 }
 EOF
-# Codex's system settings. dev's ~/.codex/config.toml, where Codex keeps its own settings, outranks them.
-# requires_openai_auth makes Codex send the key that codex login saves (README.md, step 5): env_key would put it in
-# the LaunchDaemon plist or T3's policy, both readable by every user. Analytics are off, like Claude Code's telemetry
-# (NOTES.md). The catalog is Codex's own, cut down to the one model candix-resource has a deployment of, so Codex and
-# T3 offer no other and start on it. CODEX_HOME keeps Codex from creating ~/.codex for admin.
+# Codex's system settings (NOTES.md). requires_openai_auth makes Codex send the key that codex login saves: env_key
+# would need it in a file every user can read. The catalog is Codex's own, cut down to the only model with an Azure
+# deployment.
 sudo mkdir -p /etc/codex
-CODEX_HOME="$temporary" codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
+codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
   sudo tee /etc/codex/models.json >/dev/null
 sudo tee /etc/codex/config.toml >/dev/null <<'EOF'
 model_catalog_json = "/etc/codex/models.json"
