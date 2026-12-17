@@ -142,7 +142,9 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 }
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
-# adding one. Antigravity's is off unless enabled, and T3 adds Claude's and Codex's itself.
+# adding one. Antigravity's is off unless enabled, and T3 adds Claude's and Codex's itself. Left alone, T3 starts new
+# threads on Codex and writes titles and commit messages with it, so the policy points both at Claude, as defaults
+# the owner can change. Each is a whole selection: a policy that sets only its model stops T3 reading its settings.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -150,6 +152,10 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
+    "defaultModelSelection": {
+      "locked": false,
+      "value": {"instanceId": "claudeAgent", "model": "claude-fable-5-2"}
+    },
     "providerInstances": {
       "locked": true,
       "value": {
@@ -159,6 +165,10 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
           "enabled": true
         }
       }
+    },
+    "textGenerationModelSelection": {
+      "locked": false,
+      "value": {"instanceId": "claudeAgent", "model": "claude-haiku-5-5"}
     }
   }
 }
