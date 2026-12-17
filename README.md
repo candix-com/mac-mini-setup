@@ -1,6 +1,6 @@
 # Mac mini setup
 
-Step 1 once. Steps 2 to 5 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHUB.md) once per repo the agents work on. What to know: [NOTES.md](NOTES.md).
+Step 1 once. Steps 2 to 5 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHUB.md) once per repo the agents work on. How it's built and why: [NOTES.md](NOTES.md).
 
 ## 1. Tailscale policy
 

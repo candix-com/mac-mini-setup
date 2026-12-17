@@ -1,14 +1,42 @@
 # Notes
 
-What the code doesn't tell you.
+Three Mac minis run coding agents around the clock. You drive them from your laptop's browser. This repo sets one up from scratch and keeps the reasons.
 
-- There are three users. `admin` installs and updates. `dev` runs the agents: it can't use sudo, nobody knows its password, and it only logs in over Tailscale SSH. `stats` shows the dashboard.
+## Files
+
+- `setup.sh` sets up one Mac mini. It can be run again: it skips what is done and rewrites the settings.
+- `policy.json` is the Tailscale policy: who may reach the Mac minis.
+- `azure-token` gets Codex a token for the Mac mini's Azure identity.
+- `dashboard.html`, `dashboard.sh`, `dashboard-data.sh` and `mini-stats` are the dashboard on mini-1's screen.
+
+## Users
+
+- `admin` installs and updates. It is the only one with sudo.
+- `dev` runs the agents. It can't use sudo, nobody knows its password, and it can't log in at the screen. Its programs start at boot, with nobody logged in.
+- `stats` only shows the dashboard.
+
+## Getting in
+
 - Tailscale is the only way in. The firewall blocks every incoming connection, and the Tailscale policy lets in only you, from a Mac.
-- What the agents must not change belongs to `admin`: T3's policy, Claude Code's managed settings and Codex's system settings. Codex's own `~/.codex/config.toml` outranks the system one, so an agent can still change Codex's settings.
-- The agents can read every credential in `dev`'s home: the `gh` token for Owen's GitHub account, which can change workflow files too, the Claude login, the Azure secret and the Google key. The Google role allows everything in Vertex AI, not only the models. The `main` ruleset (GITHUB.md) is what keeps an agent from merging its own work.
-- The Azure secret in `~/.codex/azure.json` expires after a year.
-- Run `dev`'s commands over `ssh -a dev@`, never with `sudo` from `admin`: an agent could make them ask for admin's password. setup.sh still breaks this rule (issue #37).
-- Open T3 at app.t3.codes, never from a Mac mini: an agent could change the copy its Mac mini serves, and the page holds every Mac mini's login.
+- The disk is encrypted with FileVault, so a stolen Mac mini gives nothing. The cost: after a power cut, someone types a password at each Mac mini.
+- macOS updates restart the Mac, so you install them yourself.
+
+## Agents
+
+- T3 Code runs on each Mac mini as `dev`. You open it at app.t3.codes, which shows all three. Never open it from a Mac mini: an agent could change the copy its Mac mini serves, and the page holds every Mac mini's login.
+- Three providers: Claude, on the Candix Claude account. Codex, on Azure OpenAI, so it spends the Azure credits. Antigravity, on Google Cloud, so it spends the Google credits.
+- Each Mac mini has its own Azure and Google identity, `mini-<n>`, so its use shows under its name and one can be cut off alone. The Azure secret expires after a year.
 - Codex asks Azure for a model by name, so deploy `gpt-6.3-astra` and `gpt-6-luna` under those exact names. T3 writes titles, branch names and commit messages with `gpt-6-luna`.
-- `~/.candix-skills` is reset to GitHub's `main` every 5 minutes. Work on the skills in another clone.
+- The agents load the candix skills from `~/.candix-skills`, which is reset to GitHub's `main` every 5 minutes. Work on the skills in another clone.
+- Docker runs through Colima, because Docker Desktop only runs while someone is logged in at the screen.
+
+## What the agents can and can't do
+
+- They can't change what belongs to `admin`: T3's policy, Claude Code's managed settings, Codex's system settings. Those turn off telemetry and allow only the three providers. One gap: Codex's own settings file outranks the system one, so an agent can still change Codex's settings.
+- They can read every credential in `dev`'s home: the GitHub token for Owen's account, the Claude login, the Azure secret and the Google key. The Google role allows everything in Vertex AI, not only the models.
+- They can't merge their own work: the `main` ruleset (GITHUB.md) requires a pull request someone else approves, and secrets reach only jobs on `main`.
+
+## Rules
+
+- Run `dev`'s commands over `ssh -a dev@`, never with `sudo` from `admin`: an agent could make them ask for admin's password. `setup.sh` still breaks this rule (issue #37).
 - There are no backups. The code lives on GitHub.
