@@ -142,8 +142,7 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 }
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
-# adding one. Antigravity's is off unless enabled, and T3 adds Claude's and Codex's itself. T3's own model for titles
-# and commit messages, gpt-6-luna, has no Azure deployment, so the policy sets gpt-6.3-astra, as a default only.
+# adding one. Antigravity's is off unless enabled, and T3 adds Claude's and Codex's itself.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -160,18 +159,17 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
           "enabled": true
         }
       }
-    },
-    "textGenerationModelSelection.model": {"locked": false, "value": "gpt-6.3-astra"}
+    }
   }
 }
 EOF
 # Codex's system settings (NOTES.md). azure-token gets Codex a token for this Mac mini's own Azure identity. The
-# catalog is Codex's own, cut down to the only model with an Azure deployment. The host is not the
-# services.ai.azure.com one Foundry shows, which Codex doesn't treat as Azure.
+# catalog includes Astra and Luna, T3's default for text generation. Codex only recognizes the openai.azure.com
+# host as Azure here, so we use it in place of the services.ai.azure.com host Foundry shows.
 fetch azure-token "$temporary/azure-token"
 sudo install -o root -g wheel -m 755 "$temporary/azure-token" /usr/local/bin/azure-token
 sudo mkdir -p /etc/codex
-codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra"))' |
+codex debug models --bundled | jq '.models |= map(select(.slug == "gpt-6.3-astra" or .slug == "gpt-6-luna"))' |
   sudo tee /etc/codex/models.json >/dev/null
 sudo tee /etc/codex/config.toml >/dev/null <<'EOF'
 model_catalog_json = "/etc/codex/models.json"
