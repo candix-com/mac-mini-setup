@@ -82,8 +82,8 @@ if ! tailscale status >/dev/null 2>&1; then
 fi
 # Screen Sharing over Tailscale, since the firewall blocks it
 sudo tailscale serve --bg --tcp 5900 tcp://localhost:5900 >/dev/null
-# T3 Code over Tailscale HTTPS, on port 443. T3 listens on loopback only (step 6), and admin owns the route, not dev
-#. If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit
+# T3 Code over Tailscale HTTPS, on port 443. T3 listens on loopback only (step 6), and admin owns the route, not dev.
+# If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit
 # 0 without the route.
 sudo tailscale serve --bg "$t3_port"
 tailscale serve status --json | jq -e '.TCP["443"].HTTPS' >/dev/null ||
