@@ -50,7 +50,7 @@ On your laptop:
    ssh -a dev@mini-<n> '.local/bin/t3 auth pairing create --base-url https://$(/opt/homebrew/bin/tailscale status --json | /usr/bin/jq -r ".CertDomains[0]")'
    ```
    It prints a link that lasts 5 minutes. Open https://app.t3.codes, go to **Settings** → **Environments** → **Add environment** and paste the link. Never open the link itself (NOTES.md).
-3. In T3 Code, open a terminal on that Mac mini and log in to Claude twice, first Work, then Personal: `CLAUDE_CONFIG_DIR=~/.claude-work claude auth login`, then `CLAUDE_CONFIG_DIR=~/.claude-personal claude auth login`. Each time click the link, approve it in the browser with that account and paste the code back. With only one account, log in to it both times.
+3. In T3 Code, open a terminal on that Mac mini and log in to Claude: paste `claude auth login` and press Enter. Click the link it prints, approve it in the browser with your Candix Claude account, copy the code the page shows, paste it in the terminal and press Enter.
 4. Codex, on the Azure credits. Give the Mac mini its own Azure identity:
    1. Open https://shell.azure.com and log in with your Candix Microsoft account. If it asks, choose **Bash**.
    2. Paste this, with the Mac mini's number in place of `<n>`, and press Enter:
@@ -75,7 +75,7 @@ On your laptop:
       ```
    7. Press Command-V. The key appears on the screen. Then press Ctrl-C, not Ctrl-D: `stty -icanon` lets the terminal take the key's long line, and turns Ctrl-D off.
    8. Save the downloaded file in your password manager as `mini-<n>`, then delete it from Downloads.
-6. Check it: start a thread on that Mac mini with Codex and one with Antigravity, and send each `hi`. Each should answer.
+6. Check it: start three threads on that Mac mini, one with Claude, one with Codex and one with Antigravity, and send each `hi`. Each should answer.
 
 Next Mac mini: step 2.
 
@@ -83,7 +83,7 @@ Next Mac mini: step 2.
 
 | Do this                                               | How                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drive the agents                                      | https://app.t3.codes, which shows every Mac mini. Pick Work, Personal, Codex or Antigravity when you start a thread.                                                                                                                                        |
+| Drive the agents                                      | https://app.t3.codes, which shows every Mac mini. Pick Claude, Codex or Antigravity when you start a thread.                                                                                                                                                |
 | Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/claude update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
 | Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                                                   |
 | Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                                                      |
