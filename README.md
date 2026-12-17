@@ -1,6 +1,6 @@
 # Mac mini setup
 
-Step 1 once. Steps 2 to 5 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHUB.md) once per repo the agents work on. Why it's set up this way: [NOTES.md](NOTES.md).
+Step 1 once. Steps 2 to 5 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHUB.md) once per repo the agents work on. How it's built and why: [NOTES.md](NOTES.md).
 
 ## 1. Tailscale policy
 
@@ -73,7 +73,7 @@ On your laptop:
       ```bash
       mkdir -p ~/.config/gcloud && stty -icanon && cat > ~/.config/gcloud/application_default_credentials.json
       ```
-   7. Press Command-V. The key appears on the screen. Then press Ctrl-C, not Ctrl-D: `stty -icanon` lets the terminal take the key's long line, and turns Ctrl-D off.
+   7. Press Command-V. The key appears on the screen. Then press Ctrl-C, not Ctrl-D.
    8. Save the downloaded file in your password manager as `mini-<n>`, then delete it from Downloads.
 6. Check it: start three threads on that Mac mini, one with Claude, one with Codex and one with Antigravity, and send each `hi`. Each should answer.
 
@@ -83,7 +83,6 @@ Next Mac mini: step 2.
 
 | Do this                                               | How                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drive the agents                                      | https://app.t3.codes, which shows every Mac mini. Pick Claude, Codex or Antigravity when you start a thread.                                                                                                                                                |
 | Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/claude update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
 | Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                                                   |
 | Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                                                      |

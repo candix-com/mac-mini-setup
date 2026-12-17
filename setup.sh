@@ -80,17 +80,17 @@ if ! tailscale status >/dev/null 2>&1; then
     [[ $line =~ (https://login\.tailscale\.com/[^[:space:]]+) ]] && open "${BASH_REMATCH[1]}" || true
   done
 fi
-# Screen Sharing over Tailscale, since the firewall blocks it (NOTES.md)
+# Screen Sharing over Tailscale, since the firewall blocks it
 sudo tailscale serve --bg --tcp 5900 tcp://localhost:5900 >/dev/null
-# T3 Code over Tailscale HTTPS, on port 443. T3 listens on loopback only (step 6), and admin owns the route, not dev
-# (NOTES.md). If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit
+# T3 Code over Tailscale HTTPS, on port 443. T3 listens on loopback only (step 6), and admin owns the route, not dev.
+# If HTTPS is off on the tailnet (README.md, step 1), tailscale prints a link to turn it on and can exit
 # 0 without the route.
 sudo tailscale serve --bg "$t3_port"
 tailscale serve status --json | jq -e '.TCP["443"].HTTPS' >/dev/null ||
   { echo "Turn on HTTPS in Tailscale (README.md, step 1), then run setup.sh again."; exit 1; }
 
 step "4/7 Docker"
-# Colima runs Docker in a Linux VM, as dev, from boot, with nobody logged in (NOTES.md)
+# Colima runs Docker in a Linux VM, as dev, from boot, with nobody logged in
 # The job runs colima, and Colima runs limactl and docker, from the PATH, which launchd sets without /opt/homebrew/bin.
 # Each launch force-stops the VM first. A VM left running by a failed start would otherwise
 # make colima start exit at once.
@@ -127,7 +127,7 @@ else
 fi
 
 step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
-# Claude Code reads managed-settings.json, and dev can't change it (NOTES.md). Attribution is off, so PRs get
+# Claude Code reads managed-settings.json, and dev can't change it. Attribution is off, so PRs get
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
 # not a repository.
@@ -141,7 +141,7 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
+# T3 Code's managed policy, which dev can't change either. Locking the provider instances stops dev from
 # adding one. Antigravity's is off unless enabled.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
@@ -166,7 +166,7 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   }
 }
 EOF
-# Codex's system settings (NOTES.md). azure-token gets Codex a token for this Mac mini's own Azure identity. The
+# Codex's system settings. azure-token gets Codex a token for this Mac mini's own Azure identity. The
 # catalog includes Astra and Luna, T3's default for text generation. Codex only recognizes the openai.azure.com
 # host as Azure here, so we use it in place of the services.ai.azure.com host Foundry shows.
 fetch azure-token "$temporary/azure-token"
@@ -266,7 +266,7 @@ sudo pmset -a sleep 0 displaysleep 0 autorestart 1
 sudo networksetup -setairportpower "$(networksetup -listallhardwareports | awk '/^Hardware Port: Wi-Fi$/ { getline; print $2 }')" off
 # macOS updates restart the Mac, so you install them yourself (README.md, Daily use)
 sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false
-# System Settings can't turn on Screen Sharing while the firewall blocks all incoming connections (NOTES.md)
+# System Settings can't turn on Screen Sharing while the firewall blocks all incoming connections
 until sudo launchctl print system/com.apple.screensharing >/dev/null 2>&1; do
   sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setblockall off >/dev/null
   echo "Turn on Screen Sharing in the Sharing settings that open."
