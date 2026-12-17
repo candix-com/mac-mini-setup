@@ -142,8 +142,7 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
 }
 EOF
 # T3 Code's managed policy, which dev can't change either (NOTES.md). Locking the provider instances stops dev from
-# adding one, and T3 from saving anything on them, so the policy also answers T3's question about showing each one's
-# usage. Antigravity's is off unless enabled.
+# adding one. Antigravity's is off unless enabled.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
