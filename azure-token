@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prints an Azure access token for this Mac mini's service principal, whose credentials are in ~/.codex/azure.json
-# (README.md, step 5). Codex runs it (setup.sh). jq builds the request body, so the secret never shows in a process
+# (README.md, step 4). Codex runs it (setup.sh). jq builds the request body, so the secret never shows in a process
 # list.
 set -euo pipefail
 

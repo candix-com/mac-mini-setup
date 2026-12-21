@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sets up one Mac mini: users, settings, Tailscale, tools, Docker, GitHub and the dashboard.
+# Sets up one Mac mini: users, settings, Tailscale, tools, Docker, GitHub, the dashboard and Figma.
 # Run it at the Mac mini, as admin, in Terminal (README.md, step 3). A second run skips what is already done.
 set -euo pipefail
 
@@ -56,8 +56,13 @@ if [[ $number == 1 ]]; then
 else
   id stats >/dev/null 2>&1 || sudo sysadminctl -addUser stats -fullName Stats -password "$(openssl rand -base64 30)"
 fi
+# figma stays logged in, because Figma only runs in a login session
+if ! id figma >/dev/null 2>&1; then
+  echo "User figma: type a new password for it (save it in your password manager), then admin's password."
+  sudo sysadminctl -addUser figma -fullName Figma -password - -adminUser "$USER" -adminPassword - </dev/tty
+fi
 # macOS lets users read each other's home folders by default
-sudo chmod 700 "/Users/$USER" /Users/dev /Users/stats
+sudo chmod 700 "/Users/$USER" /Users/dev /Users/figma /Users/stats
 
 step "3/7 Homebrew, tools and Tailscale"
 if [[ ! -x /opt/homebrew/bin/brew ]]; then
@@ -70,7 +75,9 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
-HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask antigravity-cli codex google-chrome
+HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask antigravity-cli codex figma google-chrome
+# The agents' way into Figma: an MCP server, and the Figma plugin it talks to
+[[ -x /opt/homebrew/bin/figma-console-mcp ]] || npm install -g --ignore-scripts figma-console-mcp
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
 if ! tailscale status >/dev/null 2>&1; then
@@ -102,7 +109,7 @@ EOF
 for _ in {1..300}; do sudo -u dev -H docker info >/dev/null 2>&1 && break; sleep 1; done
 sudo -u dev -H docker info >/dev/null 2>&1 || { echo "Docker didn't start. Colima's log: sudo cat /Library/Logs/com.candix.colima.log"; exit 1; }
 
-step "5/7 Dashboard"
+step "5/7 Dashboard and Figma"
 fetch mini-stats "$temporary/mini-stats"
 sudo mkdir -p /usr/local/bin
 sudo install -o root -g wheel -m 755 "$temporary/mini-stats" /usr/local/bin/mini-stats
@@ -125,6 +132,21 @@ else
   # On the other Mac minis, a login as stats can only print the numbers
   sudo dscl . -create /Users/stats UserShell /usr/local/bin/mini-stats
 fi
+# At figma's login, Figma opens beside the steps that need a person
+sudo -u figma tee /Users/figma/Figma.txt >/dev/null <<'EOF'
+The first time:
+1. In Figma, log in with the agents' account and open the file they work on.
+2. Click Plugins > Development > Import plugin from manifest. Press Command-Shift-G, paste this, press Enter, click Open:
+/opt/homebrew/lib/node_modules/figma-console-mcp/figma-desktop-bridge/manifest.json
+
+Every time:
+1. In each open file, click Plugins > Development > Figma Desktop Bridge. Leave its window open.
+2. Stay logged in: the agents need Figma open.
+EOF
+sudo -u figma mkdir -p /Users/figma/Library/LaunchAgents
+sudo -u figma plutil -convert xml1 -o /Users/figma/Library/LaunchAgents/com.candix.figma.plist - <<'EOF'
+{"Label": "com.candix.figma", "ProgramArguments": ["/usr/bin/open", "/Applications/Figma.app", "/Users/figma/Figma.txt"], "RunAtLoad": true}
+EOF
 
 step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # Claude Code reads managed-settings.json, and dev can't change it. Attribution is off, so PRs get
@@ -141,8 +163,8 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either. Locking the provider instances stops dev from
-# adding one. Antigravity's is off unless enabled.
+# T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers
+# stops dev from adding one. Antigravity's is off unless enabled. T3 doesn't start if an MCP server lacks a field.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -150,6 +172,11 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
+    "mcpGatewayEnabled": {"locked": true, "value": true},
+    "mcpServers": {"locked": true, "value": {
+      "figma-console": {"enabled": true, "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}},
+      "mobbin": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}}
+    }},
     "providerInstances": {
       "locked": true,
       "value": {
@@ -273,18 +300,24 @@ until sudo launchctl print system/com.apple.screensharing >/dev/null 2>&1; do
   open "x-apple.systempreferences:com.apple.Sharing-Settings.extension"
   read -rp "Then press Enter. " </dev/tty
 done
-# Screen Sharing lets in only this group's members, the admins. On mini-1, stats too, to reach the dashboard.
-if [[ $number == 1 ]]; then
-  sudo dseditgroup -o edit -a stats -t user com.apple.access_screensharing ||
-    echo "Couldn't let stats in over Screen Sharing: System Settings > General > Sharing > Screen Sharing (i) > add Stats."
-fi
+# Screen Sharing lets in only this group: the admins, figma, and stats to reach mini-1's dashboard
+for user in figma stats; do
+  sudo dseditgroup -o edit -a "$user" -t user com.apple.access_screensharing ||
+    echo "Couldn't let $user in over Screen Sharing: System Settings > General > Sharing > Screen Sharing (i) > add $user."
+done
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on >/dev/null
 sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setblockall on >/dev/null
 
 rm -rf "$temporary"
-step "Done."
+step "Done. Next:"
+echo "1. On your laptop, log the agents in: https://github.com/candix-com/mac-mini-setup#4-your-laptop"
 if [[ $number == 1 ]]; then
-  echo "Next: Apple menu > Log Out admin, then step 4 of the guide."
+  echo "2. On your laptop, in Terminal: open vnc://figma@$name"
+  echo "   Choose Log in as yourself, skip the setup screens, then follow the steps that open."
+  echo "3. Here: plug the screen's USB cable into the power strip, not into the Mac mini."
+  echo "   Apple menu > Log Out admin. Log in as stats. If Chrome asks whether to open the dashboard, click Open."
+  echo "   Unplug the keyboard and mouse."
 else
-  echo "Next: Apple menu > Log Out admin, unplug the screen, keyboard and mouse, then step 5 of the guide."
+  echo "2. Here: Apple menu > Log Out admin. Log in as figma, skip the setup screens, then follow the steps that open."
+  echo "   Unplug the screen, keyboard and mouse."
 fi
