@@ -133,7 +133,7 @@ else
   sudo dscl . -create /Users/stats UserShell /usr/local/bin/mini-stats
 fi
 # At figma's login, Figma opens beside the steps that need a person
-sudo -u figma -H tee /Users/figma/Figma.txt >/dev/null <<'EOF'
+sudo -u figma tee /Users/figma/Figma.txt >/dev/null <<'EOF'
 The first time:
 1. In Figma, log in with the agents' account and open the file they work on.
 2. Click Plugins > Development > Import plugin from manifest. Press Command-Shift-G, paste this, press Enter, click Open:
@@ -143,8 +143,8 @@ Every time:
 1. In each open file, click Plugins > Development > Figma Desktop Bridge. Leave its window open.
 2. Stay logged in: the agents need Figma open.
 EOF
-sudo -u figma -H mkdir -p /Users/figma/Library/LaunchAgents
-sudo -u figma -H plutil -convert xml1 -o /Users/figma/Library/LaunchAgents/com.candix.figma.plist - <<'EOF'
+sudo -u figma mkdir -p /Users/figma/Library/LaunchAgents
+sudo -u figma plutil -convert xml1 -o /Users/figma/Library/LaunchAgents/com.candix.figma.plist - <<'EOF'
 {"Label": "com.candix.figma", "ProgramArguments": ["/usr/bin/open", "/Applications/Figma.app", "/Users/figma/Figma.txt"], "RunAtLoad": true}
 EOF
 
@@ -163,9 +163,8 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers,
-# which every agent gets, stops dev from adding one there. Antigravity is off unless enabled. T3 refuses to start if
-# an MCP server leaves out a field.
+# T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers
+# stops dev from adding one. Antigravity's is off unless enabled. T3 doesn't start if an MCP server lacks a field.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -174,19 +173,10 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "schemaVersion": 1,
   "settings": {
     "mcpGatewayEnabled": {"locked": true, "value": true},
-    "mcpServers": {
-      "locked": true,
-      "value": {
-        "figma-console": {
-          "enabled": true,
-          "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}
-        },
-        "mobbin": {
-          "enabled": true,
-          "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}
-        }
-      }
-    },
+    "mcpServers": {"locked": true, "value": {
+      "figma-console": {"enabled": true, "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}},
+      "mobbin": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}}
+    }},
     "providerInstances": {
       "locked": true,
       "value": {
