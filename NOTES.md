@@ -13,7 +13,7 @@ Three Mac minis run coding agents around the clock. You drive them from your lap
 
 - `admin` installs and updates. It is the only one with sudo.
 - `dev` runs the agents. It can't use sudo, nobody knows its password, and it can't log in at the screen. Its programs start at boot, with nobody logged in.
-- `figma` stays logged in with Figma open, because Figma only runs in a session at the screen.
+- `figma` stays logged in with Figma open, because Figma only runs in a login session.
 - `stats` only shows the dashboard.
 
 ## Getting in
@@ -29,8 +29,8 @@ Three Mac minis run coding agents around the clock. You drive them from your lap
 - Each Mac mini has its own Azure and Google identity, `mini-<n>`, so its use shows under its name and one can be cut off alone. The Azure secret expires after a year.
 - Codex asks Azure for a model by name, so deploy `gpt-6.3-astra` and `gpt-6-luna` under those exact names. T3 writes titles, branch names and commit messages with `gpt-6-luna`.
 - The agents load the candix skills from `~/.candix-skills`, which is reset to GitHub's `main` every 5 minutes. Work on the skills in another clone.
-- The agents work in the files open in `figma`'s Figma, through the figma-console MCP server and its plugin.
-- Docker runs through Colima, because Docker Desktop only runs while someone is logged in at the screen.
+- T3 Code gives every agent the same two MCP servers, Figma and Mobbin. In Figma, they work in the files open in `figma`'s session, where a plugin has to run.
+- Docker runs through Colima, because Docker Desktop needs its user logged in, and `dev` can't be.
 
 ## What the agents can and can't do
 

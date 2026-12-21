@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sets up one Mac mini: users, settings, Tailscale, tools, Docker, GitHub and the dashboard.
+# Sets up one Mac mini: users, settings, Tailscale, tools, Docker, GitHub, the dashboard and Figma.
 # Run it at the Mac mini, as admin, in Terminal (README.md, step 3). A second run skips what is already done.
 set -euo pipefail
 
@@ -56,7 +56,7 @@ if [[ $number == 1 ]]; then
 else
   id stats >/dev/null 2>&1 || sudo sysadminctl -addUser stats -fullName Stats -password "$(openssl rand -base64 30)"
 fi
-# figma stays logged in at the screen, because Figma only runs there
+# figma stays logged in, because Figma only runs in a login session
 if ! id figma >/dev/null 2>&1; then
   echo "User figma: type a new password for it (save it in your password manager), then admin's password."
   sudo sysadminctl -addUser figma -fullName Figma -password - -adminUser "$USER" -adminPassword - </dev/tty
@@ -77,7 +77,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --cask antigravity-cli codex figma google-chrome
 # The agents' way into Figma: an MCP server, and the Figma plugin it talks to
-[[ -x /opt/homebrew/bin/figma-console-mcp ]] || npm install -g figma-console-mcp
+[[ -x /opt/homebrew/bin/figma-console-mcp ]] || npm install -g --ignore-scripts figma-console-mcp
 brew pin tailscale   # update it at the Mac mini, so a bad update can't cut you off
 sudo brew services start tailscale
 if ! tailscale status >/dev/null 2>&1; then
@@ -163,8 +163,9 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either. Locking the provider instances stops dev from
-# adding one. Antigravity's is off unless enabled.
+# T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers,
+# which every agent gets, stops dev from adding one there. Antigravity is off unless enabled. T3 refuses to start if
+# an MCP server leaves out a field.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -172,6 +173,20 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
+    "mcpGatewayEnabled": {"locked": true, "value": true},
+    "mcpServers": {
+      "locked": true,
+      "value": {
+        "figma-console": {
+          "enabled": true,
+          "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}
+        },
+        "mobbin": {
+          "enabled": true,
+          "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}
+        }
+      }
+    },
     "providerInstances": {
       "locked": true,
       "value": {
@@ -203,9 +218,6 @@ model_provider = "azure"
 [analytics]
 enabled = false
 
-[mcp_servers.figma-console]
-command = "figma-console-mcp"
-
 [model_providers.azure]
 base_url = "https://candix-resource.openai.azure.com/openai/v1"
 name = "Azure OpenAI"
@@ -224,9 +236,6 @@ grep -qs 'brew shellenv' ~/.zprofile || echo 'eval "$(/opt/homebrew/bin/brew she
 sed -i '' 's/^plugins=(.*)/plugins=(git zsh-syntax-highlighting)/' ~/.zshrc
 mkdir -p ~/code
 [[ -x ~/.local/bin/claude ]] || curl -fsSL https://claude.ai/install.sh | bash
-~/.local/bin/claude mcp get figma-console >/dev/null 2>&1 ||
-  ~/.local/bin/claude mcp add -s user figma-console -- figma-console-mcp
-/opt/homebrew/bin/agy mcp add figma-console figma-console-mcp
 [[ -x ~/.local/bin/t3 ]] || curl -fsSL https://t3.codes/install.sh | sh
 # Match the whole line: oh-my-zsh's .zshrc already mentions .local/bin in a comment
 grep -qsxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.zshrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
@@ -301,7 +310,7 @@ until sudo launchctl print system/com.apple.screensharing >/dev/null 2>&1; do
   open "x-apple.systempreferences:com.apple.Sharing-Settings.extension"
   read -rp "Then press Enter. " </dev/tty
 done
-# Screen Sharing lets in only this group's members, the admins. figma and stats too, to reach Figma and the dashboard.
+# Screen Sharing lets in only this group: the admins, figma, and stats to reach mini-1's dashboard
 for user in figma stats; do
   sudo dseditgroup -o edit -a "$user" -t user com.apple.access_screensharing ||
     echo "Couldn't let $user in over Screen Sharing: System Settings > General > Sharing > Screen Sharing (i) > add $user."
