@@ -1,6 +1,6 @@
 # Mac mini setup
 
-Step 1 once. Steps 2 to 5 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHUB.md) once per repo the agents work on. How it's built and why: [NOTES.md](NOTES.md).
+Step 1 once. Steps 2 to 4 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHUB.md) once per repo the agents work on. How it's built and why: [NOTES.md](NOTES.md).
 
 ## 1. Tailscale policy
 
@@ -27,22 +27,9 @@ On your laptop:
    ```bash
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/candix-com/mac-mini-setup/main/setup.sh)"
    ```
-3. Along the way:
-   1. Type the Mac mini's number: `1` for the one with the screen, then `2`, `3`, and so on.
-   2. Type admin's password.
-   3. mini-1 only: type a new password for `stats`, then admin's password. Save stats' password in your password manager. If FileVault then asks for a user name, type `admin`, then the passwords it asks for.
-   4. A Tailscale tab opens: log in with your account, click **Connect**.
-   5. GitHub: copy the code it shows, press Enter, log in to GitHub as Owen (`owreed`), paste the code, click **Authorize**. If it asks to authenticate Git with your GitHub credentials, answer **Yes**. If no browser opens, open https://github.com/login/device.
-   6. If Sharing settings open: turn on **Screen Sharing**, then press Enter in Terminal.
-4. When it says **Done**: Apple menu → **Log Out admin**. On every Mac mini but mini-1, unplug the screen, keyboard and mouse.
+3. Do what it asks, to the end.
 
-## 4. Dashboard (mini-1 only)
-
-1. Log in as `stats`. The dashboard opens in Chrome, full screen. If Chrome first asks whether to open it, click **Open**.
-2. Plug the screen's USB cable into the power strip, not into the Mac mini.
-3. Unplug the keyboard and mouse.
-
-## 5. Your laptop
+## 4. Your laptop
 
 1. Turn on the Tailscale app, logged in with your account.
 2. In Terminal, with the Mac mini's number in place of `<n>`:
@@ -81,13 +68,14 @@ Next Mac mini: step 2.
 
 ## Daily use
 
-| Do this                                               | How                                                                                                                                                                                                                                                         |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> /opt/homebrew/bin/brew upgrade`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/claude update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3` |
-| Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed                                                                                                                                   |
-| Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`                                                                                                                                                                                                      |
-| See a Mac mini's screen                               | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                                                                                                               |
-| After a power cut                                     | Each Mac mini waits for a FileVault password. mini-1: log in as `stats`. The others: plug in a screen and keyboard, log in as `admin`, then Apple menu → **Log Out admin**.                                                                                 |
-| Update Tailscale, after a Tailscale security bulletin | At the Mac mini, logged in as `admin`, in Terminal: `brew unpin tailscale && brew upgrade tailscale && sudo brew services restart tailscale && brew pin tailscale`                                                                                          |
+| Do this                                               | How                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Update the tools, monthly, on each Mac mini           | `ssh admin@mini-<n> 'PATH=/opt/homebrew/bin:$PATH; brew upgrade; npm update -g figma-console-mcp'`, then `ssh -a dev@mini-<n> 'PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/claude update; .local/bin/t3 update'`, then `ssh -t admin@mini-<n> sudo launchctl kickstart -k system/com.candix.t3`, then reconnect Figma |
+| Update macOS on a Mac mini                            | `ssh admin@mini-<n>`, `softwareupdate -l`, then `sudo softwareupdate -i 'LABEL' -R --user admin` with the label it showed, then reconnect Figma                                                                                                                                                                                  |
+| Restart a Mac mini                                    | `ssh admin@mini-<n>`, then `sudo fdesetup authrestart`, then reconnect Figma                                                                                                                                                                                                                                                     |
+| Reconnect Figma                                       | `open vnc://figma@mini-<n>`. If `figma` is still logged in, Apple menu → **Log Out figma** first. Log in as `figma` and follow the steps that open. On mini-1 after a restart, log in as `stats` first (`open vnc://stats@mini-1`), so the dashboard gets the screen                                                             |
+| See a Mac mini's screen                               | `open vnc://mini-<n>`, log in as `admin`, then Apple menu → **Log Out admin**                                                                                                                                                                                                                                                    |
+| After a power cut                                     | Each Mac mini waits for a FileVault password. mini-1: log in as `stats`, then reconnect Figma. The others: plug in a screen, keyboard and mouse, log in as `figma` and follow the steps that open.                                                                                                                               |
+| Update Tailscale, after a Tailscale security bulletin | At the Mac mini, logged in as `admin`, in Terminal: `brew unpin tailscale && brew upgrade tailscale && sudo brew services restart tailscale && brew pin tailscale`                                                                                                                                                               |
 
 If `ssh admin@…` shows a Tailscale link, open it and log in.
