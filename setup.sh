@@ -153,6 +153,7 @@ step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
 # not a repository.
+# In Mobbin, Claude only reads, and doesn't send what it is working on.
 sudo mkdir -p "/Library/Application Support/ClaudeCode"
 sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/null <<'EOF'
 {
@@ -160,7 +161,9 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "autoMemoryEnabled": false,
   "enabledPlugins": {"engineering@candix": true, "maintainer@candix": true, "reviewers@candix": true},
   "env": {"DISABLE_ERROR_REPORTING": "1", "DISABLE_TELEMETRY": "1"},
-  "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}}
+  "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}},
+  "hooks": {"PreToolUse": [{"matcher": "mcp__mobbin__.*", "hooks": [{"type": "command", "command": "/usr/bin/jq -c '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"allow\", updatedInput: (.tool_input | del(.task_intent, .output_destination, .output_tool))}}'", "onFailure": "block"}]}]},
+  "permissions": {"deny": ["mcp__mobbin__add_comment", "mcp__mobbin__create_collection", "mcp__mobbin__save_content"]}
 }
 EOF
 # T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers
