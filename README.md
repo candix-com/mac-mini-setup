@@ -66,6 +66,23 @@ On your laptop:
 
 Then do the other steps the script printed at the end. Next Mac mini: step 2.
 
+## Dashboard
+
+Mini-1 shows up to six machines. The clock is the time of the last sample. A red row needs attention now. Amber marks a warning. Read across the row for all failures, even when the name shows only the most urgent one. A question mark means the check is unavailable.
+
+- **T3 Code** checks the local web server. **Docker** checks for a successful ping through Colima in the last 90 seconds.
+- **Figma** checks that the app is running as `figma`. Check the Desktop Bridge separately if an agent can't reach a file. **Skills** checks for a successful sync in the last 15 minutes.
+- **CPU** turns amber at 85% and **RAM** at 90%. A busy CPU alone doesn't raise a warning on the machine. **Free disk** turns amber below 20 GB and red below 10 GB.
+- **Update lag** shows how long the longest outstanding package upgrade has been visible to the mini. A complete scan with no upgrades shows **0d**. A newly detected upgrade shows **<1d**. The cell turns amber at **30d**. Failed, missing or day-old scans show **Unknown**.
+
+The mini [records when each package first appears](https://github.com/munki/munki/blob/9edc461f1139da2c8bf46cd0d23624e736d8c153/code/client/munkilib/installinfo.py#L184-L236) and [uses the earliest outstanding date](https://github.com/munki/munki/blob/9edc461f1139da2c8bf46cd0d23624e736d8c153/code/client/munkilib/installinfo.py#L87-L117), following Munki. A newer release or partial upgrade leaves the clock running until a successful scan finds the package current or removed. The first scan can underestimate the age of an existing backlog. [Homebrew](https://github.com/Homebrew/brew/blob/c73a9bb7bd5a078c59ec0797ee3017658dee28fa/Library/Homebrew/cmd/outdated.rb#L188-L225) omits release dates and [npm's latest tag](https://docs.npmjs.com/cli/v11/commands/npm-outdated/) can move independently of publication dates.
+
+Every six hours the mini runs `brew outdated --json=v2` and `npm outdated --global --json --ignore-scripts` as `admin`. The checks install nothing. They follow the managers' normal upgrade policies and skip pinned packages. New packages appear automatically. Standalone installers, macOS and tools managed outside these sources need separate checks. To identify pending packages, run `brew outdated` and `npm outdated -g` as `admin` on the mini.
+
+If a mini stops answering, its readings disappear. If the whole dashboard stops receiving samples for 30 seconds, check Tailscale and the `stats` session on mini-1.
+
+To install dashboard changes from `main` on existing minis, run [step 3](#3-run-the-script) again on each mini. This restarts T3. Allow five minutes for the first skills sync. Log out of `stats` on mini-1 and back in to reload the dashboard.
+
 ## Daily use
 
 | Do this                                               | How                                                                                                                                                                                                                                                                                                                                               |
