@@ -8,6 +8,7 @@
 
 # Files
 !/azure-token
+!/check-updates.mjs
 !/dashboard-data.sh
 !/dashboard.html
 !/dashboard.sh
@@ -19,3 +20,4 @@
 !/setup.sh
 !/test-dashboard.sh
 !/test-mini-stats.sh
+!/test-updates.sh

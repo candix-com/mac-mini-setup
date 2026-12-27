@@ -1,211 +1,193 @@
 <!doctype html>
-<!-- The dashboard on mini-1's screen. It loads the data.js that dashboard-data.sh writes next to it. -->
+<!-- The kiosk on mini-1 loads data.js from dashboard-data.sh. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Mac minis</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --background:#07090e; --card:#0f141d; --line:#1d2533; --track:#1a2230;
-  --text:#eef2f8; --muted:#8a95a8;
-  --ok:#3ddc84; --warn:#ffb547; --critical:#ff5c6c;
-  --monospace:'JetBrains Mono',ui-monospace,Menlo,monospace;
+:root {
+  --base:#f4f3ed; --line:#c2c4bd;
+  --text:#161819; --muted:#545859;
+  --ok:#1a674e; --warn:#995300; --bad:#b52915;
 }
-*{box-sizing:border-box}
-html{overflow:hidden;background:var(--background)}
-/* macOS sends the 1280x400 panel 1920x1080, which the panel squashes to fit. The page is laid out at 1280x400 and
-   stretched by the same factors, so the two cancel out. */
-body{transform-origin:0 0;transform:scale(calc(100vw / 1280px),calc(100vh / 400px));margin:0;width:1280px;height:400px;color:var(--text);
-  font-family:Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.number{font-family:var(--monospace);letter-spacing:-.03em}
-main{position:absolute;inset:8px;display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
-main.compact{grid-template-rows:1fr 1fr}
-
-.card{position:relative;background:linear-gradient(180deg,#121926,var(--card));border:2px solid var(--line);
-  border-radius:18px;padding:10px 16px 12px;display:flex;flex-direction:column;overflow:hidden;transition:border-color .6s}
-.card.hot{border-color:rgba(255,181,71,.45)}
-.card.down{border-color:rgba(255,92,108,.75)}
-.body{flex:1;display:flex;flex-direction:column;justify-content:center;transition:opacity .6s,filter .6s}
-.down .body{opacity:.08;filter:grayscale(1)}
-
-.machine-header{display:flex;align-items:center;gap:12px;height:54px}
-.dot{width:16px;height:16px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 5px rgba(61,220,132,.18);flex:none}
-.down .dot{background:var(--critical);box-shadow:0 0 0 5px rgba(255,92,108,.25);animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.3}}
-.name{font-size:36px;font-weight:800;letter-spacing:-.02em}
-.system{margin-left:auto;display:flex;gap:16px}
-.metric{display:flex;flex-direction:column;align-items:flex-end;width:96px}
-.metric .value{font-size:34px;font-weight:800;line-height:1;transition:color .5s}
-.metric .value small{font-size:22px;color:var(--muted);font-weight:700}
-.metric .bar{margin-top:5px;width:100%;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
-.metric .bar i{display:block;height:100%;border-radius:3px;transition:width 1s,background .5s}
-.cpu-bar{background:#5aa9ff}
-.memory-bar{background:#c48bff}
-.hot .cpu{color:var(--warn)}
-.hot .cpu-bar{background:var(--warn)}
-.metric .label{font-size:22px;font-weight:700;color:var(--muted);letter-spacing:.06em;line-height:1;margin-top:5px}
-
-.off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
-.down .off{opacity:1}
-.off .name-row{font-size:36px;font-weight:800;display:flex;align-items:center;gap:12px}
-.off .big{font-size:44px;font-weight:800;color:var(--critical);letter-spacing:.02em;margin-top:10px}
-.off .small{font-size:28px;color:var(--muted);margin-top:6px}
-
-/* compact: 4 to 6 machines, 2 rows */
-.compact .card{padding:6px 14px 8px}
-.compact .machine-header{height:44px}
-.compact .name{font-size:30px}
-.compact .metric{width:78px}.compact .metric .value{font-size:28px}
-.compact .metric .label{display:none}
-.compact .off .name-row{font-size:28px}.compact .off .big{font-size:36px;margin-top:4px}.compact .off .small{font-size:22px}
+* {box-sizing:border-box}
+html {overflow:hidden;background:var(--base)}
+/* macOS sends 1920×1080 to a 1280×400 panel. Pre-stretch both axes to undo the panel's scaling. */
+body {
+  transform-origin:0 0;transform:scale(calc(100vw / 1280px),calc(100vh / 400px));
+  margin:0;width:1280px;height:400px;color:var(--text);
+  font:600 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+}
+main {height:100%;display:flex;flex-direction:column}
+header,section {
+  display:grid;grid-template-columns:230px repeat(4,110px) repeat(2,130px) 154px 1fr;
+  padding:0 10px;text-align:center;align-items:center
+}
+header {
+  height:57px;background:#242721;color:#f7f7ed;font-size:19px;
+  text-transform:uppercase;letter-spacing:.04em
+}
+#sample {display:flex;align-items:center;gap:11px;padding-left:22px;font-size:21px}
+#sample b {font-size:18px;letter-spacing:.06em}
+#sample b::before {content:'';display:inline-block;background:currentColor;border-radius:50%;width:10px;height:10px;margin-right:8px}
+#rows {display:grid;grid-auto-rows:1fr;flex:1}
+section {
+  --state:var(--muted);border-top:2px solid var(--line);
+  font-size:35px;font-weight:600;letter-spacing:-.025em
+}
+section:nth-child(even) {background:#eaeae3}
+section.warn {--state:var(--warn)}
+section.bad {--state:var(--bad)}
+section.warn .host,section.bad .host {box-shadow:inset 8px 0 var(--state)}
+.host {text-align:left;padding-left:23px}
+.name {font-size:37px;font-weight:760;letter-spacing:-.04em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.reason {color:var(--state);font-size:22px;letter-spacing:0;margin-top:4px;font-weight:650}
+.check {display:grid;place-items:center}
+.check.ok::before {content:'';width:23px;height:23px;border-radius:50%;background:var(--ok)}
+.check svg {width:37px;height:37px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:square}
+section > .warn {color:var(--warn)}
+section > .bad {color:var(--bad)}
+.unknown {color:var(--muted)}
+.unit {font-size:.7em;font-weight:600;letter-spacing:0;margin-left:2px;color:var(--muted)}
+.bar {display:block;margin:7px auto 0;width:94px;height:7px;background:#c4c7bf}
+.bar i {display:block;height:100%;background:currentColor}
+.lag.warn {background:#f9d57a;color:#352306;padding:12px 0;font-weight:700}
+.lag.unknown {font-size:24px;color:var(--warn)}
+.compact header {height:43px}
+.compact section {font-size:29px}
+.compact .name {font-size:26px}
+.compact .reason {font-size:18px;margin:0}
+.compact .check.ok::before {width:16px;height:16px}
+.compact .check svg {width:25px;height:25px}
+.compact .bar {height:5px;margin-top:4px;width:80px}
+.compact .lag.warn {padding:5px 0}
+#message {margin:auto;text-align:center;font-size:46px;color:var(--warn)}
+#message small {display:block;font-size:28px;margin-top:16px;color:var(--muted)}
+/* A stale sample must hide the whole grid, including the #rows display rule. */
+[hidden] {display:none !important}
 </style>
 </head>
 <body>
-<main id="grid"></main>
+<main>
+  <header hidden>
+    <div id="sample"><b>LIVE</b><time></time></div>
+    <div>T3 Code</div><div>Docker</div><div>Figma</div><div>Skills</div>
+    <div>CPU</div><div>RAM</div><div>Free disk</div><div>Update lag</div>
+  </header>
+  <div id="rows" hidden></div>
+  <div id="message">Waiting for data…</div>
+</main>
 <script>
-/* -----------------------------------------------------------------------------
-/* build
-/* -------------------------------------------------------------------------- */
+const rows = document.querySelector('#rows');
+const header = document.querySelector('header');
+const message = document.querySelector('#message');
+const lastSeen = new Map();
+const DAY = 86400, UPDATE_WARN_DAYS = 30;
+const CPU_WARN = 85, RAM_WARN = 90, DISK_WARN_GB = 20, DISK_CRITICAL_GB = 10;
 
-const build = (names) => {
-  grid.innerHTML = '';
+function age(seconds) {
+  if (seconds < 90) return Math.floor(seconds) + 's';
+  if (seconds < 5400) return Math.floor(seconds / 60) + 'm';
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h';
+  return Math.floor(seconds / 86400) + 'd';
+}
 
-  cards = new Map();
+const valid = n => Number.isSafeInteger(n) && n >= 0;
+const percent = n => valid(n) && n <= 100;
 
-  grid.classList.toggle('compact', names.length > 3);
+// The name gets one reason, in priority order. The cells still flag every issue.
+function machineStatus(m, lag) {
+  if (m.t3 === false) return ['bad', 'T3 down'];
+  if (m.docker === false) return ['bad', 'No Docker ping'];
+  if (valid(m.diskGB) && m.diskGB < DISK_CRITICAL_GB) return ['bad', 'Disk critical'];
+  if (m.figma === false) return ['warn', 'Figma closed'];
+  if (m.skills === false) return ['warn', 'Skills stale'];
+  if (valid(m.diskGB) && m.diskGB < DISK_WARN_GB) return ['warn', 'Low disk'];
+  if (percent(m.memory) && m.memory >= RAM_WARN) return ['warn', 'High RAM'];
+  if (![m.t3, m.docker, m.figma, m.skills].every(v => v === true) ||
+      !percent(m.cpu) || !percent(m.memory) || !valid(m.diskGB)) return ['warn', 'Checks missing'];
+  if (lag.reason) return ['warn', lag.reason];
+  return ['ok', 'Services OK'];
+}
 
-  for (const name of names) {
-    const card = document.createElement('section');
+function check(value, severity) {
+  if (typeof value !== 'boolean') return '<div class="check unknown">?</div>';
+  if (value) return '<div class="check ok" aria-label="OK"></div>';
+  return `<div class="check ${severity}" aria-label="Failed">
+    <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></div>`;
+}
 
-    card.className = 'card';
+function metric(value, kind, limit) {
+  if (!percent(value)) return '<div class="unknown">—</div>';
+  return `<div class="metric ${kind} ${value >= limit ? 'warn' : ''}">${value}<span class="unit">%</span>
+    <span class="bar"><i style="width:${value}%"></i></span></div>`;
+}
 
-    card.innerHTML = `
-      <div class="body">
-        <div class="machine-header"><span class="dot"></span><span class="name"></span>
-          <div class="system">
-            <div class="metric"><span class="value number cpu"><span>—</span><small>%</small></span><span class="bar"><i class="cpu-bar"></i></span><span class="label">CPU</span></div>
-            <div class="metric"><span class="value number memory"><span>—</span><small>%</small></span><span class="bar"><i class="memory-bar"></i></span><span class="label">MEM</span></div>
-          </div></div>
-      </div>
-      <div class="off"><div class="name-row"><span class="dot"></span><span class="name"></span></div><div class="big">UNREACHABLE</div>
-        <div class="small ago"></div></div>`;
+// The scanner saves the earliest first-seen time. Age it at each fleet sample.
+function updateLag(report, sampledAt) {
+  const unknown = { text: 'Unknown', state: 'unknown', reason: 'Check updates' };
+  if (report?.failed !== false) return unknown;
+  const since = report.pendingSince;
+  if (since === null) return { text: '0d' };
+  if (!valid(since) || since === 0 || since > sampledAt) return unknown;
+  const days = Math.floor((sampledAt - since) / DAY);
+  if (days >= UPDATE_WARN_DAYS) return { text: days + 'd', state: 'warn', reason: 'Updates due' };
+  return { text: days ? days + 'd' : '&lt;1d' };
+}
 
-    card.querySelectorAll('.name').forEach((nameElement) => {
-      nameElement.textContent = name;
-    });
+function cells(m, lag) {
+  const disk = !valid(m.diskGB) ? '<div class="unknown">—</div>' :
+    `<div class="${m.diskGB < DISK_CRITICAL_GB ? 'bad' : m.diskGB < DISK_WARN_GB ? 'warn' : ''}">${m.diskGB}<span class="unit"> GB</span></div>`;
+  return check(m.t3, 'bad') + check(m.docker, 'bad') + check(m.figma, 'warn') + check(m.skills, 'warn') +
+    metric(m.cpu, 'cpu', CPU_WARN) + metric(m.memory, 'ram', RAM_WARN) + disk +
+    `<div class="lag ${lag.state || ''}">${lag.text}</div>`;
+}
 
-    grid.appendChild(card);
-
-    cards.set(name, card);
+function render() {
+  const fleet = window.FLEET;
+  const now = Math.floor(Date.now() / 1000);
+  const stale = fleet && now - fleet.timeSeconds >= 30;
+  const ready = fleet && !stale && fleet.machines.length > 0;
+  header.hidden = rows.hidden = !ready;
+  message.hidden = !!ready;
+  if (!ready) {
+    message.innerHTML = stale ? `Dashboard not updating<small>Last sample ${age(now - fleet.timeSeconds)} ago</small>`
+      : 'Waiting for data…<small>Check the collector and Tailscale</small>';
+    return;
   }
-};
 
-let cards;
+  document.querySelector('time').textContent = new Date(fleet.timeSeconds * 1000).toTimeString().slice(0, 8);
+  document.body.classList.toggle('compact', fleet.machines.length > 3);
+  rows.replaceChildren();
+  for (const m of fleet.machines.slice(0, 6)) {
+    if (m.up) lastSeen.set(m.name, fleet.timeSeconds);
+    const since = lastSeen.has(m.name) ? 'Offline · ' + age(now - lastSeen.get(m.name)) : 'Unreachable';
+    const lag = updateLag(m.updates, fleet.timeSeconds);
+    const [state, reason] = m.up ? machineStatus(m, lag) : ['bad', since];
+    const row = document.createElement('section');
+    row.className = state;
+    row.innerHTML = '<div class="host"><div class="name"></div><div class="reason"></div></div>' +
+      (m.up ? cells(m, lag) : '');
+    row.querySelector('.name').textContent = m.name;
+    row.querySelector('.reason').textContent = reason;
+    rows.append(row);
+  }
+}
 
-const CRITICAL_PERCENT = 90;
-
-/* -----------------------------------------------------------------------------
-/* formatAgo
-/* -------------------------------------------------------------------------- */
-
-const formatAgo = (seconds) => {
-  return seconds < 90 ? Math.round(seconds) + 's' : seconds < 90 * SECONDS_PER_MINUTE ? Math.round(seconds / SECONDS_PER_MINUTE) + ' min' : Math.round(seconds / SECONDS_PER_HOUR) + 'h';
-};
-
-const grid = document.querySelector('#grid');
-
-const lastAnsweredSeconds = {};
-
-let layout = '';
-
-/* -----------------------------------------------------------------------------
-/* load
-/* -------------------------------------------------------------------------- */
-
-// A page opened from a file can't fetch() another file, but can load a script
-const load = () => {
+// A file URL can't fetch a sibling file, but can load a script.
+function load() {
   const script = document.createElement('script');
-
   script.src = 'data.js?' + Date.now();
-
   script.onload = script.onerror = () => {
     script.remove();
-
     render();
   };
-
-  document.head.appendChild(script);
-};
-
-const MILLISECONDS_PER_SECOND = 1000;
-
-/* -----------------------------------------------------------------------------
-/* render
-/* -------------------------------------------------------------------------- */
-
-const render = () => {
-  const fleet = window.FLEET;
-
-  if (!fleet) return;
-
-  const nowSeconds = Date.now() / MILLISECONDS_PER_SECOND;
-
-  // Six missed 5-second writes
-  const collectorStopped = nowSeconds - fleet.timeSeconds > 30;
-
-  // Two rows of three fill the panel
-  const machines = fleet.machines.slice(0, 6);
-
-  const names = machines.map((machine) => {
-    return machine.name;
-  });
-
-  if (layout !== names.join(' ')) {
-    layout = names.join(' ');
-
-    build(names);
-  }
-
-  for (const machine of machines) {
-    const card = cards.get(machine.name);
-
-    const up = machine.up && !collectorStopped;
-
-    const hot = up && machine.cpu >= 85;
-
-    if (up) lastAnsweredSeconds[machine.name] = fleet.timeSeconds;
-
-    card.classList.toggle('down', !up);
-
-    card.classList.toggle('hot', hot);
-
-    card.querySelector('.ago').textContent = collectorStopped ? 'dashboard not updating' : lastAnsweredSeconds[machine.name] != null ? `last seen ${formatAgo(nowSeconds - lastAnsweredSeconds[machine.name])} ago` : 'no answer yet';
-
-    if (!up) continue;
-
-    const memoryBar = card.querySelector('.memory-bar');
-
-    card.querySelector('.cpu span').textContent = machine.cpu;
-
-    card.querySelector('.memory span').textContent = machine.memory;
-
-    card.querySelector('.cpu-bar').style.width = machine.cpu + '%';
-
-    memoryBar.style.width = machine.memory + '%';
-
-    memoryBar.style.background = machine.memory >= CRITICAL_PERCENT ? 'var(--critical)' : '';
-  }
-};
-
-const SECONDS_PER_HOUR = 3600;
-
-const SECONDS_PER_MINUTE = 60;
+  document.head.append(script);
+}
 
 load();
-
-setInterval(load, 5 * MILLISECONDS_PER_SECOND);
+setInterval(load, 5000);
 </script>
 </body>
 </html>

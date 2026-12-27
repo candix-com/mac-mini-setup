@@ -5,16 +5,17 @@ set -euo pipefail
 
 fetch() { curl -fsSL "https://raw.githubusercontent.com/candix-com/mac-mini-setup/main/$1" -o "$2"; }
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
-# Writes the LaunchDaemon $1, which runs as dev, from the plist keys on stdin as JSON members. It loads the job when
-# its plist changed or launchd hasn't loaded it. It logs outside dev's home, where dev can't plant a symlink for
-# launchd to follow. launchd starts jobs with umask 022, so Umask 077 keeps what they create readable only by dev.
+# Writes LaunchDaemon $1 from the JSON members on stdin. The job runs as dev unless $2 names another user.
+# It loads the job when its plist changed or launchd hasn't loaded it. It logs outside dev's home, where dev can't plant a symlink for
+# launchd to follow. launchd starts jobs with umask 022, so Umask 077 keeps new files private to the job's user.
 daemon() {
+  local account=${2:-dev}
   plutil -convert xml1 -o "$temporary/$1.plist" - <<EOF
-{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": "077", "UserName": "dev", $(cat)}
+{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": "077", "UserName": "$account", $(cat)}
 EOF
-  # launchd opens the log as dev, who can't create files in /Library/Logs. Without the file the job exits with 78.
-  # Only dev and the admins read it: T3 Code logs a pairing token at each start.
-  [[ -f /Library/Logs/$1.log ]] || sudo install -o dev -m 600 /dev/null "/Library/Logs/$1.log"
+  # launchd opens the log as the job's user. Pre-create it to avoid exit 78, and keep logs private
+  # because T3 Code logs a pairing token at each start.
+  [[ -f /Library/Logs/$1.log ]] || sudo install -o "$account" -m 600 /dev/null "/Library/Logs/$1.log"
   cmp -s "$temporary/$1.plist" "/Library/LaunchDaemons/$1.plist" && sudo launchctl print "system/$1" >/dev/null 2>&1 && return
   sudo install -m 644 "$temporary/$1.plist" "/Library/LaunchDaemons/$1.plist"
   sudo launchctl bootout "system/$1" 2>/dev/null || true
@@ -113,6 +114,25 @@ step "5/7 Dashboard and Figma"
 fetch mini-stats "$temporary/mini-stats"
 sudo mkdir -p /usr/local/bin
 sudo install -o root -g wheel -m 755 "$temporary/mini-stats" /usr/local/bin/mini-stats
+# dev reports the checks that require access to its home. Only root can replace the files.
+health=/usr/local/var/mini-health
+sudo mkdir -p "$health"
+for check in docker skills; do
+  [[ -f $health/$check ]] || sudo install -o dev -m 644 /dev/null "$health/$check"
+done
+# Homebrew needs its owner's cache and locks. Only the summary is readable by stats.
+fetch check-updates.mjs "$temporary/check-updates.mjs"
+sudo install -o root -g wheel -m 644 "$temporary/check-updates.mjs" /usr/local/bin/check-updates.mjs
+sudo install -d -o admin -m 755 "$health/updates"
+daemon com.candix.updates admin <<'EOF'
+"EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/Users/admin"},
+"ProgramArguments": ["/opt/homebrew/bin/node", "/usr/local/bin/check-updates.mjs", "/usr/local/var/mini-health/updates"],
+"RunAtLoad": true, "StartInterval": 21600
+EOF
+daemon com.candix.docker-ping <<'EOF'
+"ProgramArguments": ["/bin/sh", "-c", "/usr/bin/curl -q -fs --noproxy '*' --max-time 3 --unix-socket /Users/dev/.colima/default/docker.sock http://localhost/_ping | /usr/bin/grep -qx OK && echo ok > /usr/local/var/mini-health/docker"],
+"RunAtLoad": true, "StartInterval": 30
+EOF
 if [[ $number == 1 ]]; then
   fetch dashboard.html "$temporary/dashboard.html"
   sudo -u stats -H mkdir -p /Users/stats/.dashboard /Users/stats/Library/LaunchAgents
@@ -275,7 +295,7 @@ EOF
 # URL, not origin, so a changed remote is undone too. clean's second -f removes nested repositories too. Submodules
 # are checked out and reset the same way.
 daemon com.candix.skills <<'EOF'
-"ProgramArguments": ["/bin/sh", "-c", "cd /Users/dev/.candix-skills && /usr/bin/git fetch -q https://github.com/candix-com/skills.git main && /usr/bin/git checkout -q --force --detach FETCH_HEAD && /usr/bin/git clean -qffdx && /usr/bin/git submodule sync -q && /usr/bin/git submodule update -q --init --force --checkout && /usr/bin/git submodule foreach -q '/usr/bin/git clean -qffdx'"],
+"ProgramArguments": ["/bin/sh", "-c", "cd /Users/dev/.candix-skills && /usr/bin/git fetch -q https://github.com/candix-com/skills.git main && /usr/bin/git checkout -q --force --detach FETCH_HEAD && /usr/bin/git clean -qffdx && /usr/bin/git submodule sync -q && /usr/bin/git submodule update -q --init --force --checkout && /usr/bin/git submodule foreach -q '/usr/bin/git clean -qffdx' && echo ok > /usr/local/var/mini-health/skills"],
 "StartInterval": 300
 EOF
 

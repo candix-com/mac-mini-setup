@@ -1,6 +1,33 @@
 #!/bin/bash
-# Prints this Mac's CPU and memory use in percent, as JSON. dashboard-data.sh reads it.
-# setup.sh installs it, and makes it the stats user's only shell on every Mac mini but mini-1.
+# The stats user's only shell on the other minis. Print one sample, even if an individual check fails.
+health=/usr/local/var/mini-health
 idle=$(top -l 2 -n 0 -s 1 | awk '/CPU usage/ {v=$7} END {sub("%", "", v); print v}')
 free=$(memory_pressure -Q | awk -F': ' '/free percentage/ {sub("%", "", $2); print $2}')
-jq -cn --argjson idle "$idle" --argjson free "$free" '{cpu: (100 - $idle | round), memory: (100 - $free)}'
+disk=$(df -kP /System/Volumes/Data | awk 'NR == 2 {print $4}')
+
+# T3 serves the app on loopback. Keep the whole sample inside the collector's four-second timeout.
+curl -q --noproxy '*' -fsI --max-time 1 -o /dev/null http://127.0.0.1:3773/
+t3=$?
+pgrep -u figma -x Figma >/dev/null
+figma=$?
+
+# Read the report time without treating newly installed empty files as successful checks.
+heartbeat() {
+  local size modified
+  read -r size modified < <(stat -f '%z %m' "$health/$1" 2>/dev/null) || return
+  if [[ $size == 0 ]]; then echo 0; else echo "$modified"; fi
+}
+
+jq -cn --arg idle "$idle" --arg free "$free" --arg disk "$disk" --argjson t3 "$t3" --argjson figma "$figma" \
+  --arg docker "$(heartbeat docker)" --arg skills "$(heartbeat skills)" \
+  --arg scanned "$(heartbeat updates/summary.json)" --arg summary "$(head -c 1024 "$health/updates/summary.json" 2>/dev/null)" '
+  def number: tonumber? // null;
+  def recent($limit): number as $t | if $t == null then null else (now - $t | . >= 0 and . < $limit) end;
+  {
+    cpu: ($idle | number | if . != null then (100 - . | round) else null end),
+    memory: ($free | number | if . != null then 100 - . else null end),
+    diskGB: ($disk | number | if . != null then (. * 1024 / 1e9 | floor) else null end),
+    t3: ($t3 == 0), docker: ($docker | recent(90)),
+    figma: (if $figma < 2 then $figma == 0 else null end), skills: ($skills | recent(900)),
+    updates: (if ($scanned | recent(86400)) then (try ($summary | fromjson | objects) catch null) // null else null end)
+  }'

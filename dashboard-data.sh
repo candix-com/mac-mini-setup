@@ -4,14 +4,19 @@
 set -uo pipefail
 
 output=$HOME/.dashboard/data.js
-self=$(tailscale status --json | jq -r '.Self.DNSName | split(".")[0]')
 temporary=$(mktemp -d)
 trap 'rm -rf "$temporary"' EXIT
 
 while :; do
+  # On discovery failure leave the last sample in place. The display will flag it as stale.
+  if ! status=$(timeout 4 tailscale status --json) || ! self=$(jq -er '.Self.DNSName | split(".")[0]' <<<"$status"); then
+    sleep 5
+    continue
+  fi
   # Host names go into ssh and a file path, so only letters, digits and hyphens get through
-  machines=($(tailscale status --json | jq -r '[.Self, (.Peer // {})[]][]
-    | select(.Tags | index("tag:mini")) | .DNSName | split(".")[0]' | grep -E '^[a-z0-9-]+$' | sort -V))
+  machines=($(jq -r '[.Self, (.Peer // {})[]][]
+    | select(.Tags | index("tag:mini")) | .DNSName | split(".")[0]' <<<"$status" | grep -E '^[a-z0-9-]+$' | sort -V))
+  if [[ ${#machines[@]} == 0 ]]; then sleep 5; continue; fi
   # A Mac mini that never answers can't hold up the others
   for machine in "${machines[@]}"; do
     if [[ $machine == "$self" ]]; then
