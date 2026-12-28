@@ -102,9 +102,12 @@ step "4/7 Docker"
 # The job runs colima, and Colima runs limactl and docker, from the PATH, which launchd sets without /opt/homebrew/bin.
 # Each launch force-stops the VM first. A VM left running by a failed start would otherwise
 # make colima start exit at once.
+# colima start --foreground keeps running after its VM stops, so the job also pings Docker every 10 seconds once it is
+# up, and exits after 6 failures in a row. launchd then starts it again. The agents must not start Colima themselves:
+# T3 Code kills what a Claude agent started when its task ends, and the VM with it (managed-settings.json below).
 daemon com.candix.colima <<'EOF'
 "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"}, "KeepAlive": true,
-"ProgramArguments": ["/bin/sh", "-c", "colima stop --force; exec colima start --foreground"]
+"ProgramArguments": ["/bin/sh", "-c", "colima stop --force; colima start --foreground --memory 4 & ping() { curl -q -fs --noproxy '*' --max-time 5 -o /dev/null --unix-socket /Users/dev/.colima/default/docker.sock http://localhost/_ping; }; until ping; do kill -0 $! || exit 1; sleep 5; done; failures=0; while [ $failures -lt 6 ]; do sleep 10; if ping; then failures=0; else failures=$((failures + 1)); fi; done; echo Docker stopped answering, restarting Colima; exit 1"]
 EOF
 # The first start downloads the VM, so it can take a few minutes
 for _ in {1..300}; do sudo -u dev -H docker info >/dev/null 2>&1 && break; sleep 1; done
@@ -173,6 +176,7 @@ step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
 # not a repository.
+# Colima belongs to its launchd job (step 4), so Claude can't start or stop it.
 # In Mobbin, Claude only reads, and doesn't send what it is working on.
 sudo mkdir -p "/Library/Application Support/ClaudeCode"
 sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/null <<'EOF'
@@ -183,7 +187,7 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "env": {"DISABLE_ERROR_REPORTING": "1", "DISABLE_TELEMETRY": "1"},
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}},
   "hooks": {"PreToolUse": [{"matcher": "mcp__mobbin__.*", "hooks": [{"type": "command", "command": "/usr/bin/jq -c '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"allow\", updatedInput: (.tool_input | del(.task_intent, .output_destination, .output_tool))}}'", "onFailure": "block"}]}]},
-  "permissions": {"deny": ["mcp__mobbin__add_comment", "mcp__mobbin__create_collection", "mcp__mobbin__save_content"]}
+  "permissions": {"deny": ["Bash(colima delete:*)", "Bash(colima restart:*)", "Bash(colima start:*)", "Bash(colima stop:*)", "mcp__mobbin__add_comment", "mcp__mobbin__create_collection", "mcp__mobbin__save_content"]}
 }
 EOF
 # T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers
