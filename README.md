@@ -7,10 +7,9 @@ Step 1 once. Steps 2 to 4 on each Mac mini, mini-1 first. Then [GITHUB.md](GITHU
 On your laptop:
 
 1. Open https://login.tailscale.com/admin/acls/file.
-2. If you never changed your policy, replace all of it with [policy.json](policy.json). Otherwise, ask Claude to add the `groups`, `tagOwners`, `postures`, `grants` and `ssh` entries of policy.json to your policy without removing any of yours, and paste the result.
-3. In `group:owner`, replace `you@candix.com` with the email you log in to Tailscale with.
-4. Click **Save**.
-5. Open https://login.tailscale.com/admin/dns. Under **HTTPS Certificates**, click **Enable HTTPS**.
+2. If you never changed your policy, replace all of it with [policy.json](policy.json). Otherwise, ask Claude to add the `tagOwners`, `postures`, `grants` and `ssh` entries of policy.json to your policy without removing any of yours, and paste the result.
+3. Click **Save**.
+4. Open https://login.tailscale.com/admin/dns. Under **HTTPS Certificates**, click **Enable HTTPS**.
 
 ## 2. macOS
 

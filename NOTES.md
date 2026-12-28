@@ -1,6 +1,6 @@
 # Notes
 
-Three Mac minis run coding agents around the clock. You drive them from your laptop's browser. This repo sets one up from scratch and keeps the reasons.
+Four Mac minis run coding agents around the clock. You drive them from your laptop's browser. This repo sets one up from scratch and keeps the reasons.
 
 ## Files
 
@@ -18,13 +18,14 @@ Three Mac minis run coding agents around the clock. You drive them from your lap
 
 ## Getting in
 
-- Tailscale is the only way in. The firewall blocks every incoming connection, and the Tailscale policy lets in only you, from a Mac.
+- Tailscale is the only way in. The firewall blocks every incoming connection, and the Tailscale policy lets in only the tailnet's owner and the other Mac minis. SSH from the owner works only from a Mac.
+- The Mac minis reach each other over SSH, as `dev`, and T3 Code, so agents on one can work on the others. The cost: an agent that goes wrong on one can act on all of them.
 - The disk is encrypted with FileVault, so a stolen Mac mini gives nothing. The cost: after a power cut, someone types a password at each Mac mini.
 - macOS updates restart the Mac, so you install them yourself.
 
 ## Agents
 
-- T3 Code runs on each Mac mini as `dev`. You open it at app.t3.codes, which shows all three. Never open it from a Mac mini: an agent could change the copy its Mac mini serves, and the page holds every Mac mini's login.
+- T3 Code runs on each Mac mini as `dev`. You open it at app.t3.codes, which shows all four. Never open it from a Mac mini: an agent could change the copy its Mac mini serves, and the page holds every Mac mini's login.
 - Three providers: Claude, on the Candix Claude account. Codex, on Azure OpenAI, so it spends the Azure credits. Antigravity, on Google Cloud, so it spends the Google credits.
 - Each Mac mini has its own Azure and Google identity, `mini-<n>`, so its use shows under its name and one can be cut off alone. The Azure secret expires after a year.
 - Codex asks Azure for a model by name, so deploy `gpt-6.3-astra` and `gpt-6-luna` under those exact names. T3 writes titles, branch names and commit messages with `gpt-6-luna`.
