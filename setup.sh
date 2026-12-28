@@ -190,8 +190,9 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "permissions": {"deny": ["Bash(colima delete:*)", "Bash(colima restart:*)", "Bash(colima start:*)", "Bash(colima stop:*)", "mcp__mobbin__add_comment", "mcp__mobbin__create_collection", "mcp__mobbin__save_content"]}
 }
 EOF
-# T3 Code's managed policy, which dev can't change either. Locking the provider instances and the MCP servers
-# stops dev from adding one. Antigravity's is off unless enabled. T3 doesn't start if an MCP server lacks a field.
+# T3 Code's managed policy, which dev can't change either. Idle compaction is off, so T3 doesn't
+# summarize idle threads. Locking the provider instances and the MCP servers stops dev from adding one.
+# Antigravity's is off unless enabled. T3 doesn't start if an MCP server lacks a field.
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -199,6 +200,7 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
   "organization": "Candix",
   "schemaVersion": 1,
   "settings": {
+    "idleCompaction": {"locked": true, "value": "off"},
     "mcpGatewayEnabled": {"locked": true, "value": true},
     "mcpServers": {"locked": true, "value": {
       "figma-console": {"enabled": true, "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}},
