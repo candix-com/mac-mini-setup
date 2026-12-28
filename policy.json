@@ -1,45 +1,76 @@
 {
-  "groups": {
-    "group:owner": ["you@candix.com"]
-  },
-  "tagOwners": {
-    "tag:mini": ["group:owner"],
-    "tag:dashboard": ["group:owner"]
-  },
-  "postures": {
-    "posture:mac": ["node:os == 'macos'"]
-  },
-  "grants": [
-    { "src": ["autogroup:member"], "dst": ["autogroup:member"], "ip": ["*"] },
-    { "src": ["autogroup:member"], "dst": ["autogroup:internet"], "ip": ["*"] },
-    {
-      "src": ["group:owner"],
-      "srcPosture": ["posture:mac"],
-      "dst": ["tag:mini"],
-      "ip": ["tcp:22", "tcp:443", "tcp:5900"]
-    },
-    { "src": ["tag:dashboard"], "dst": ["tag:mini"], "ip": ["tcp:22"] }
-  ],
-  "ssh": [
-    {
-      "action": "accept",
-      "src": ["group:owner"],
-      "srcPosture": ["posture:mac"],
-      "dst": ["tag:mini"],
-      "users": ["dev"]
-    },
-    {
-      "action": "check",
-      "src": ["group:owner"],
-      "srcPosture": ["posture:mac"],
-      "dst": ["tag:mini"],
-      "users": ["admin"]
-    },
-    {
-      "action": "accept",
-      "src": ["tag:dashboard"],
-      "dst": ["tag:mini"],
-      "users": ["stats"]
-    }
-  ]
+	"grants": [
+		// Owner can reach the internet through an exit node.
+		{
+			"dst": ["autogroup:internet"],
+			"ip":  ["*"],
+			"src": ["autogroup:owner"],
+		},
+		// Members can reach their own devices on every port.
+		{
+			"dst": ["autogroup:self"],
+			"ip":  ["*"],
+			"src": ["autogroup:member"],
+		},
+		// Owner can reach tagged devices on every port.
+		{
+			"dst": ["autogroup:tagged"],
+			"ip":  ["*"],
+			"src": ["autogroup:owner"],
+		},
+		// Dashboard can reach Mac minis on port 22 only.
+		{
+			"dst": ["tag:mini"],
+			"ip":  ["tcp:22"],
+			"src": ["tag:dashboard"],
+		},
+		// Mac minis can reach each other's SSH on port 22 and T3 Code on port 443.
+		{
+			"dst": ["tag:mini"],
+			"ip":  ["tcp:22", "tcp:443"],
+			"src": ["tag:mini"],
+		},
+	],
+
+	// Mac means a device reporting macOS.
+	"postures": {"posture:mac": ["node:os == 'macos'"]},
+
+	"ssh": [
+		// Owner can SSH into Mac minis as dev from a Mac.
+		{
+			"action":     "accept",
+			"dst":        ["tag:mini"],
+			"src":        ["autogroup:owner"],
+			"srcPosture": ["posture:mac"],
+			"users":      ["dev"],
+		},
+		// Owner can SSH into Mac minis as admin from a Mac with re-login every 12 hours.
+		{
+			"action":     "check",
+			"dst":        ["tag:mini"],
+			"src":        ["autogroup:owner"],
+			"srcPosture": ["posture:mac"],
+			"users":      ["admin"],
+		},
+		// Dashboard can SSH into Mac minis as stats.
+		{
+			"action": "accept",
+			"dst":    ["tag:mini"],
+			"src":    ["tag:dashboard"],
+			"users":  ["stats"],
+		},
+		// Mac minis can SSH into each other as dev.
+		{
+			"action": "accept",
+			"dst":    ["tag:mini"],
+			"src":    ["tag:mini"],
+			"users":  ["dev"],
+		},
+	],
+
+	// Owner, admins and network admins can tag devices as mini or dashboard.
+	"tagOwners": {
+		"tag:dashboard": [],
+		"tag:mini":      [],
+	},
 }
