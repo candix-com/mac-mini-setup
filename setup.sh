@@ -176,17 +176,20 @@ step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
 # not a repository.
+# Claude compacts a thread near 1M tokens, not at its default of about 400K, and never because the thread sat idle.
 # Colima belongs to its launchd job (step 4), so Claude can't start or stop it.
 # In Mobbin, Claude only reads, and doesn't send what it is working on.
 sudo mkdir -p "/Library/Application Support/ClaudeCode"
 sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/null <<'EOF'
 {
   "attribution": false,
+  "autoCompactWindow": 1000000,
   "autoMemoryEnabled": false,
   "enabledPlugins": {"engineering@candix": true, "maintainer@candix": true, "reviewers@candix": true},
   "env": {"DISABLE_ERROR_REPORTING": "1", "DISABLE_TELEMETRY": "1"},
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}},
   "hooks": {"PreToolUse": [{"matcher": "mcp__mobbin__.*", "hooks": [{"type": "command", "command": "/usr/bin/jq -c '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"allow\", updatedInput: (.tool_input | del(.task_intent, .output_destination, .output_tool))}}'", "onFailure": "block"}]}]},
+  "idleCompaction": false,
   "permissions": {"deny": ["Bash(colima delete:*)", "Bash(colima restart:*)", "Bash(colima start:*)", "Bash(colima stop:*)", "mcp__mobbin__add_comment", "mcp__mobbin__create_collection", "mcp__mobbin__save_content"]}
 }
 EOF
