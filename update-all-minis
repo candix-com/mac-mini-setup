@@ -1,0 +1,50 @@
+#!/usr/bin/expect -f
+# On each Mac mini in turn: update the tools (README.md, Daily use), then run setup.sh, which restarts T3.
+# Run it on your laptop, in Terminal: ./update-all-minis        every Mac mini, 1 to 5
+#                                     ./update-all-minis 2 4    only these
+# It asks for admin's password once and types it at each sudo prompt, so admin needs the same password on every
+# Mac mini. It stops at the first Mac mini where a step fails, before touching the next one.
+# If it shows a Tailscale link, open it and log in: the script goes on by itself.
+set timeout -1
+set minis [expr {$argc ? $argv : {1 2 3 4 5}}]
+set setup {/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/candix-com/mac-mini-setup/main/setup.sh)"}
+
+stty -echo
+send_user "admin's password on the Mac minis: "
+expect_user -re "(.*)\n"
+set password $expect_out(1,string)
+stty echo
+send_user "\n"
+
+# Runs one ssh command, answering setup.sh's question and sudo's prompts. Anything else it asks, you answer:
+# what you type goes to the Mac mini when you press Enter. Returns the command's exit status.
+proc run {number args} {
+  global password user_spawn_id
+  spawn -noecho ssh -o StrictHostKeyChecking=accept-new {*}$args
+  set ssh $spawn_id
+  expect {
+    -i $ssh -re {Type its number[^\n]*: $} { send -i $ssh -- "$number\r"; exp_continue }
+    -i $ssh "Sorry, try again" { send_user "\nWrong password for admin on mini-$number.\n"; exit 1 }
+    -i $ssh -re {Password:\s*$} { send -i $ssh -- "$password\r"; exp_continue }
+    -i $ssh eof {}
+    -i $user_spawn_id -re {[^\n]*\n} { send -i $ssh -- [string map {"\n" "\r"} $expect_out(buffer)]; exp_continue }
+  }
+  return [lindex [wait -i $ssh] 3]
+}
+
+foreach number $minis {
+  set mini "mini-$number"
+  set steps [list \
+    "tools, as admin" [list -t admin@$mini {PATH=/opt/homebrew/bin:$PATH; brew upgrade --yes; npm update -g --ignore-scripts figma-console-mcp}] \
+    "tools, as dev"   [list -a dev@$mini {PATH=/opt/homebrew/bin:$PATH colima update; .local/bin/claude update; .local/bin/t3 update}] \
+    "setup.sh"        [list -t admin@$mini $setup] \
+    "T3 answers"      [list -a dev@$mini {for i in $(seq 30); do curl -fs -o /dev/null --max-time 3 http://127.0.0.1:3773/ && exit 0; sleep 2; done; exit 1}]]
+  foreach {name command} $steps {
+    send_user "\n\033\[1m== $mini: $name\033\[0m\n"
+    if {[run $number {*}$command] != 0} {
+      send_user "\n$mini: \"$name\" failed. Stopped here.\n"
+      exit 1
+    }
+  }
+}
+send_user "\nDone: [join $minis {, }].\n"
