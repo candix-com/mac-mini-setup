@@ -7,15 +7,16 @@ fetch() { curl -fsSL "https://raw.githubusercontent.com/candix-com/mac-mini-setu
 step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 # Writes LaunchDaemon $1 from the JSON members on stdin. The job runs as dev unless $2 names another user.
 # It loads the job when its plist changed or launchd hasn't loaded it. It logs outside dev's home, where dev can't plant a symlink for
-# launchd to follow. launchd starts jobs with umask 022, so Umask 077 keeps new files private to the job's user.
+# launchd to follow. launchd starts jobs with umask 022, so Umask 077 keeps new files private to the job's user, unless $3 gives another umask.
 daemon() {
-  local account=${2:-dev}
+  local account=${2:-dev} umask=${3:-077}
   plutil -convert xml1 -o "$temporary/$1.plist" - <<EOF
-{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": "077", "UserName": "$account", $(cat)}
+{"Label": "$1", "StandardErrorPath": "/Library/Logs/$1.log", "StandardOutPath": "/Library/Logs/$1.log", "Umask": "$umask", "UserName": "$account", $(cat)}
 EOF
   # launchd opens the log as the job's user. Pre-create it to avoid exit 78, and keep logs private
-  # because T3 Code logs a pairing token at each start.
+  # because T3 Code logs a pairing token at each start. The chmod closes a log that an older setup.sh left readable.
   [[ -f /Library/Logs/$1.log ]] || sudo install -o "$account" -m 600 /dev/null "/Library/Logs/$1.log"
+  sudo chmod 600 "/Library/Logs/$1.log"
   cmp -s "$temporary/$1.plist" "/Library/LaunchDaemons/$1.plist" && sudo launchctl print "system/$1" >/dev/null 2>&1 && return
   sudo install -m 644 "$temporary/$1.plist" "/Library/LaunchDaemons/$1.plist"
   sudo launchctl bootout "system/$1" 2>/dev/null || true
@@ -73,6 +74,10 @@ if [[ ! -x /opt/homebrew/bin/brew ]]; then
 fi
 grep -qs 'brew shellenv' ~/.zprofile || echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
 eval "$(/opt/homebrew/bin/brew shellenv)"
+# dev's shell runs brew shellenv, so Homebrew's own files must stay readable. The update check used to run brew with
+# umask 077, and each time brew updated itself it left the files it rewrote closed to dev. This opens them again.
+# It names only what Homebrew's repository holds, not what a formula keeps private under var.
+(cd /opt/homebrew && git ls-tree --name-only -z HEAD | xargs -0 chmod -R go+rX .git)
 # A rerun doesn't upgrade the tools already installed (README.md, Daily use).
 # Installing a missing one can still upgrade what it depends on.
 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install tailscale gh uv node pnpm colima docker docker-compose
@@ -124,10 +129,12 @@ for check in docker skills; do
   [[ -f $health/$check ]] || sudo install -o dev -m 644 /dev/null "$health/$check"
 done
 # Homebrew needs its owner's cache and locks. Only the summary is readable by stats.
+# brew outdated first updates Homebrew itself, so this job keeps launchd's umask of 022: with 077, the files that
+# update rewrites, brew included, become unreadable by dev. check-updates.mjs sets the modes of its own files.
 fetch check-updates.mjs "$temporary/check-updates.mjs"
 sudo install -o root -g wheel -m 644 "$temporary/check-updates.mjs" /usr/local/bin/check-updates.mjs
 sudo install -d -o admin -m 755 "$health/updates"
-daemon com.candix.updates admin <<'EOF'
+daemon com.candix.updates admin 022 <<'EOF'
 "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/Users/admin"},
 "ProgramArguments": ["/opt/homebrew/bin/node", "/usr/local/bin/check-updates.mjs", "/usr/local/var/mini-health/updates"],
 "RunAtLoad": true, "StartInterval": 21600
