@@ -203,6 +203,9 @@ EOF
 # T3 Code's managed policy, which dev can't change either. Idle compaction is off, so T3 doesn't
 # summarize idle threads. Locking the provider instances and the MCP servers stops dev from adding one.
 # Antigravity's is off unless enabled. T3 doesn't start if an MCP server lacks a field.
+# The servers' URLs set what every provider's agents can do: in PostHog they only read, and in Sentry they read and
+# triage issues, but can't create or change projects, teams or DSNs. Cloudflare's URL sets no limit: what the agents
+# can do there is the permissions chosen at its sign-in (README.md, step 4).
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -213,8 +216,11 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
     "idleCompaction": {"locked": true, "value": "off"},
     "mcpGatewayEnabled": {"locked": true, "value": true},
     "mcpServers": {"locked": true, "value": {
+      "cloudflare": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.cloudflare.com/mcp"}},
       "figma-console": {"enabled": true, "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}},
-      "mobbin": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}}
+      "mobbin": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}},
+      "posthog": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.posthog.com/mcp?readonly=true"}},
+      "sentry": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.sentry.dev/mcp?disable-access=project-management"}}
     }},
     "providerInstances": {
       "locked": true,

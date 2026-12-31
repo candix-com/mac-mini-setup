@@ -30,7 +30,7 @@ Four Mac minis run coding agents around the clock. You drive them from your lapt
 - Each Mac mini has its own Azure and Google identity, `mini-<n>`, so its use shows under its name and one can be cut off alone. The Azure secret expires after a year.
 - Codex asks Azure for a model by name, so deploy `gpt-6.3-astra` and `gpt-6-luna` under those exact names. T3 writes titles, branch names and commit messages with `gpt-6-luna`.
 - The agents load the candix skills from `~/.candix-skills`, which is reset to GitHub's `main` every 5 minutes. Work on the skills in another clone.
-- T3 Code gives every agent the same two MCP servers, Figma and Mobbin. In Figma, they work in the files open in `figma`'s session, where a plugin has to run.
+- T3 Code gives every agent the same five MCP servers: Cloudflare, Figma, Mobbin, PostHog and Sentry. In Figma, they work in the files open in `figma`'s session, where a plugin has to run. In PostHog they only read. In Sentry they read and triage issues, but can't manage projects, teams or DSNs. In Cloudflare they can do what the sign-in granted, so grant read-only permissions.
 - Docker runs through Colima, because Docker Desktop needs its user logged in, and `dev` can't be. If Docker stops, its job restarts it within about two minutes. Agents must not start Colima: T3 Code kills what a Claude agent started when its task ends.
 
 ## What the agents can and can't do
