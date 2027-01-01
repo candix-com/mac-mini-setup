@@ -61,7 +61,7 @@ On your laptop:
       ```
    7. Press Command-V. The key appears on the screen. Then press Ctrl-C, not Ctrl-D.
    8. Save the downloaded file in your password manager as `mini-<n>`, then delete it from Downloads.
-6. Check it: start three threads on that Mac mini, one with Claude, one with Codex and one with Antigravity, and send each `hi`. Each should answer. If a thread shows a **Sign in** button for Cloudflare, Mobbin, PostHog or Sentry, click it and log in. On Cloudflare's consent screen, grant read-only permissions: they are the only limit on what the agents can change there (NOTES.md).
+6. Check it: start three threads on that Mac mini, one with Claude, one with Codex and one with Antigravity, and send each `hi`. Each should answer. If a thread shows a **Sign in** button for Cloudflare, Mobbin, PostHog or Sentry, click it and log in. What you grant on a consent screen is the only limit on what the agents can change there (NOTES.md): on Cloudflare's, grant read-only permissions, and on Sentry's, untick **Manage Projects & Teams** and **Approve Snapshots**.
 
 Then do the other steps the script printed at the end. Next Mac mini: step 2.
 

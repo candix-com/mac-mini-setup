@@ -182,7 +182,9 @@ step "6/7 dev: shell, Claude Code, Codex, T3 Code and GitHub"
 # Claude Code reads managed-settings.json, and dev can't change it. Attribution is off, so PRs get
 # no "Generated with Claude Code" line and commits no Co-authored-by trailer. Auto memory is off because lessons go
 # in the shared skills. Only the agent runs maintainer and the two plugins it calls, so this machine enables them,
-# not a repository.
+# not a repository. It enables cloudflare too, so Claude has Cloudflare's skills in every folder, as Codex and
+# Antigravity do (below).
+# The connectors of the Claude account are off: the MCP servers are T3 Code's (below), whichever account is signed in.
 # Claude compacts a thread near 1M tokens, not at its default of about 400K, and never because the thread sat idle.
 # Colima belongs to its launchd job (step 4), so Claude can't start or stop it.
 # In Mobbin, Claude only reads, and doesn't send what it is working on.
@@ -192,7 +194,8 @@ sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" >/dev/n
   "attribution": false,
   "autoCompactWindow": 1000000,
   "autoMemoryEnabled": false,
-  "enabledPlugins": {"engineering@candix": true, "maintainer@candix": true, "reviewers@candix": true},
+  "disableClaudeAiConnectors": true,
+  "enabledPlugins": {"cloudflare@candix": true, "engineering@candix": true, "maintainer@candix": true, "reviewers@candix": true},
   "env": {"DISABLE_ERROR_REPORTING": "1", "DISABLE_TELEMETRY": "1"},
   "extraKnownMarketplaces": {"candix": {"source": {"path": "/Users/dev/.candix-skills", "source": "directory"}}},
   "hooks": {"PreToolUse": [{"matcher": "mcp__mobbin__.*", "hooks": [{"type": "command", "command": "/usr/bin/jq -c '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"allow\", updatedInput: (.tool_input | del(.task_intent, .output_destination, .output_tool))}}'", "onFailure": "block"}]}]},
@@ -203,9 +206,10 @@ EOF
 # T3 Code's managed policy, which dev can't change either. Idle compaction is off, so T3 doesn't
 # summarize idle threads. Locking the provider instances and the MCP servers stops dev from adding one.
 # Antigravity's is off unless enabled. T3 doesn't start if an MCP server lacks a field.
-# The servers' URLs set what every provider's agents can do: in PostHog they only read, and in Sentry they read and
-# triage issues, but can't create or change projects, teams or DSNs. Cloudflare's URL sets no limit: what the agents
-# can do there is the permissions chosen at its sign-in (README.md, step 4).
+# T3 offers a sign-in only when a server's URL is the one the server names as its own, so no URL has a query string.
+# PostHog's header makes it serve only its read-only tools, to every provider's agents
+# (https://posthog.com/docs/model-context-protocol). In Sentry and Cloudflare nothing here sets a limit: what the
+# agents can do there is the permissions chosen at each sign-in (README.md, step 4).
 sudo mkdir -p "/Library/Application Support/T3Code"
 sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
 {
@@ -219,8 +223,8 @@ sudo tee "/Library/Application Support/T3Code/policy.json" >/dev/null <<'EOF'
       "cloudflare": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.cloudflare.com/mcp"}},
       "figma-console": {"enabled": true, "transport": {"args": [], "command": "/opt/homebrew/bin/figma-console-mcp", "env": [], "type": "stdio"}},
       "mobbin": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://api.mobbin.com/mcp"}},
-      "posthog": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.posthog.com/mcp?readonly=true"}},
-      "sentry": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.sentry.dev/mcp?disable-access=project-management"}}
+      "posthog": {"enabled": true, "transport": {"headers": [{"name": "x-posthog-read-only", "value": "true"}], "type": "http", "url": "https://mcp.posthog.com/mcp"}},
+      "sentry": {"enabled": true, "transport": {"headers": [], "type": "http", "url": "https://mcp.sentry.dev/mcp"}}
     }},
     "providerInstances": {
       "locked": true,
@@ -310,6 +314,21 @@ git config --global commit.gpgsign true
 # Claude Code loads the candix plugins in place from this clone (managed-settings.json). It is private, so it is
 # cloned after the GitHub login.
 [[ -d ~/.candix-skills ]] || $gh repo clone candix-com/skills ~/.candix-skills -- -q --recurse-submodules
+# Codex and Antigravity read the skills from the same clone. Codex takes every plugin's through this one link: it
+# doesn't see later changes through a link one folder down. Antigravity's file names each plugin's skills folder, by
+# full path because T3 Code reads the file too. Keep it in step with enabledPlugins in managed-settings.json.
+mkdir -p ~/.agents ~/.gemini/config
+ln -sfn ~/.candix-skills/plugins ~/.agents/skills
+cat > ~/.gemini/config/skills.json <<'JSON'
+{
+  "entries": [
+    {"path": "/Users/dev/.candix-skills/plugins/cloudflare/skills"},
+    {"path": "/Users/dev/.candix-skills/plugins/engineering/skills"},
+    {"path": "/Users/dev/.candix-skills/plugins/maintainer/skills"},
+    {"path": "/Users/dev/.candix-skills/plugins/reviewers/skills"}
+  ]
+}
+JSON
 EOF
 
 # Every 5 minutes, as dev and with nobody logged in, this job resets the candix skills clone to GitHub's main.
